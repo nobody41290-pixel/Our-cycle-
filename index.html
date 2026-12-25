@@ -1,0 +1,146 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><title>Our Cycle</title>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<style>
+:root{--bg:#f6f3fa;--card:#fff;--ink:#241a38;--mute:#6d6482;--plum:#6b3fa0;--per:#d6336c;--fer:#0f8f83;--line:#ddd5ea;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#171124;--card:#221a33;--ink:#f1ecfa;--mute:#aea4c4;--plum:#b48ae8;--per:#ff6b9a;--fer:#4fd1c2;--line:#3a3050;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));max-width:480px;margin:auto}
+h1,h2{font-family:Georgia,serif;margin:0 0 8px}h2{font-size:19px;margin-top:24px}
+#ring{width:220px;height:220px;border-radius:50%;margin:12px auto;display:grid;place-items:center}
+#ring div{width:180px;height:180px;border-radius:50%;background:var(--bg);display:grid;place-content:center;text-align:center;padding:12px}
+#ring b{font:40px Georgia,serif}
+.g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+button,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px}
+.d{padding:8px 0;min-height:48px;font-size:14px}.d.p{background:var(--per);color:var(--bg)}.d.e{border:2px dashed var(--per)}.d.f{border:2px solid var(--fer)}.d.t{font-weight:700;text-decoration:underline}
+.d small{display:block;height:14px;font-size:11px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center}.on{background:var(--plum);color:var(--bg)}
+textarea{width:100%}p{margin:6px 0}.m{color:var(--mute);font-size:14px}
+dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:16px;width:92%;max-width:440px}
+[hidden]{display:none!important}
+</style></head><body>
+<h1>Our Cycle</h1>
+<div id="ring"><div id="now"></div></div>
+<div class="row" style="justify-content:space-between"><button id="prev" aria-label="Previous month">‹</button><strong id="month"></strong><button id="next" aria-label="Next month">›</button></div>
+<div class="g" id="cal"></div>
+<p class="m">Pink: period. Dashed: expected period. Green outline: estimated fertile days. ♥ both want this day, ♡ one of you does.</p>
+<p class="m">These are estimates. Don’t use them to prevent pregnancy.</p>
+<h2>Patterns</h2><div id="stats"></div>
+<h2>Reminders</h2><p class="m">Adds your next 6 periods to the phone calendar, with an alert 2 days before. Do it again after each new period.</p><button id="ics">Add to calendar</button>
+<h2>App lock</h2><button id="lockbtn"></button>
+<h2>Partner sync</h2><p class="m" id="sync"></p><textarea id="code" rows="3" placeholder="Paste the Firebase config (first phone) or the invite code (second phone)"></textarea><div class="row"><button id="conn">Connect</button><button id="invite">Copy invite code</button><button id="stop">Stop syncing</button></div>
+<h2>Backup</h2><p class="m">Your entries stay on this phone. Save a backup often.</p>
+<div class="row"><button id="save">Save backup</button><label>Restore <input type="file" id="load" accept=".json"></label></div>
+<div id="cover" hidden style="position:fixed;inset:0;background:var(--bg);z-index:9;display:grid;place-content:center"><button id="unlock" class="on">Unlock Our Cycle</button></div>
+<dialog id="dlg"></dialog>
+<script>
+const $=id=>document.getElementById(id),KEY='ourcycle';
+let days={};try{days=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(days))}catch(e){alert('Could not save on this phone.')}};
+const num=s=>Date.parse(s)/864e5,iso=n=>new Date(n*864e5).toISOString().slice(0,10);
+const d0=new Date(),today=Date.UTC(d0.getFullYear(),d0.getMonth(),d0.getDate())/864e5;
+let view=new Date(Date.UTC(d0.getFullYear(),d0.getMonth(),1));
+const avg=(a,x)=>a.length?Math.round(a.reduce((s,v)=>s+v,0)/a.length):x;
+function info(){
+ const p=Object.keys(days).filter(k=>days[k].p&&num(k)<=today).map(num).sort((a,b)=>a-b),runs=[];
+ p.forEach(n=>{const r=runs[runs.length-1];r&&n-r[1]<=2?r[1]=n:runs.push([n,n])});
+ const gaps=runs.slice(1).map((r,i)=>r[0]-runs[i][0]).filter(g=>g>=18&&g<=45).slice(-6);
+ return{runs,gaps,len:avg(gaps,28),per:avg(runs.slice(-6).filter(r=>r[1]<today-1).map(r=>r[1]-r[0]+1).filter(l=>l>1),5),last:runs.length?runs[runs.length-1][0]:null}
+}
+function kind(n,i){
+ if(i.last===null||n<i.last)return'';
+ const c=Math.floor((n-i.last)/i.len),pos=(n-i.last)%i.len,ov=i.len-14;
+ if(pos>=ov-5&&pos<=ov+1)return'f';
+ return c>0&&pos<i.per&&n>=today?'e':''
+}
+function render(){
+ const i=info();
+ if(i.last===null){$('now').innerHTML='Tap each day of the last period to start';$('ring').style.background='var(--line)'}
+ else{
+  const day=today-i.last+1,left=i.last+i.len-today;
+  $('now').innerHTML=day>60?'No recent period logged. Tap the first day of the latest one.':`<span>Cycle day</span><b>${day}</b><span>${left>0?'Period in about '+left+' days':left===0?'Period expected today':'Period '+-left+' days late. Consider a test if pregnancy is possible.'}</span>`;
+  const a=v=>Math.max(0,Math.min(100,v/i.len*100))+'%',ov=i.len-14;
+  $('ring').style.background=`conic-gradient(var(--ink) 0 0) , conic-gradient(var(--per) 0 ${a(i.per)},var(--line) 0 ${a(ov-5)},var(--fer) 0 ${a(ov+2)},var(--line) 0)`.split(' , ')[1];
+ }
+ const y=view.getUTCFullYear(),m=view.getUTCMonth(),first=view/864e5;
+ $('month').textContent=view.toLocaleString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});
+ const c=$('cal');c.innerHTML='SMTWTFS'.split('').map(x=>`<span class="m">${x}</span>`).join('')+'<span></span>'.repeat(view.getUTCDay());
+ const count=new Date(Date.UTC(y,m+1,0)).getUTCDate();
+ for(let k=0;k<count;k++){
+  const n=first+k,e=days[iso(n)]||{},b=document.createElement('button');
+  b.className='d '+(e.p?'p':kind(n,i))+(n===today?' t':'');
+  b.innerHTML=(k+1)+`<small>${e.me&&e.her?'♥':e.me||e.her?'♡':e.mood||e.sym?.length||e.note?'•':''}</small>`;
+  b.onclick=()=>edit(iso(n));c.appendChild(b)
+ }
+ const count2={};Object.values(days).forEach(e=>(e.sym||[]).forEach(s=>count2[s]=(count2[s]||0)+1));
+ const top=Object.entries(count2).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([s,n])=>`${s} (${n})`).join(', ');
+ $('stats').innerHTML=`<p>Cycle length: ${i.gaps.length?i.len+' days':'28 days assumed until two periods are logged'}</p><p>Period length: about ${i.per} days</p><p>Most logged: ${top||'nothing yet'}</p>`
+}
+function edit(k){
+ const e={...days[k]},d=$('dlg');e.sym=e.sym||[];
+ const chip=(t,on,a)=>`<button type="button" class="${on?'on':''}" aria-pressed="${!!on}" ${a}>${t}</button>`;
+ function draw(){
+  d.innerHTML=`<h2>${new Date(k).toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'})}</h2>
+  <div class="row">${chip('Period day',e.p,'data-t="p"')}</div>
+  <p>Mood</p><div class="row">${['Happy','Calm','Low','Irritable','Anxious'].map(x=>chip(x,e.mood===x,`data-m="${x}"`)).join('')}</div>
+  <p>Symptoms</p><div class="row">${['Cramps','Headache','Bloating','Fatigue','Cravings','Tender breasts','Acne'].map(x=>chip(x,e.sym.includes(x),`data-s="${x}"`)).join('')}</div>
+  <p>Intimacy: who wants this day?</p><div class="row">${chip('Her',e.her,'data-t="her"')}${chip('Him',e.me,'data-t="me"')}</div>
+  <textarea rows="2" placeholder="Note"></textarea><div class="row">${chip('Share this note with partner',e.share,'data-t="share"')}</div><div class="row"><button class="on" data-done>Save day</button><button data-cancel>Cancel</button></div>`;
+  const t=d.querySelector('textarea');t.value=e.note||'';t.oninput=()=>e.note=t.value
+ }
+ d.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const s=b.dataset;
+  if(s.cancel!==undefined){d.close();return}
+  if(s.done!==undefined){e.t=Date.now();days[k]=e;store();push(k);d.close();render();return}
+  if(s.t)e[s.t]=!e[s.t];
+  if(s.m)e.mood=e.mood===s.m?'':s.m;
+  if(s.s)e.sym=e.sym.includes(s.s)?e.sym.filter(x=>x!==s.s):[...e.sym,s.s];
+  draw()};
+ draw();d.showModal()
+}
+$('prev').onclick=()=>{view.setUTCMonth(view.getUTCMonth()-1);render()};
+$('next').onclick=()=>{view.setUTCMonth(view.getUTCMonth()+1);render()};
+$('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(days)],{type:'application/json'}));a.download='ourcycle-backup.json';a.click()};
+$('load').onchange=async ev=>{try{days={...days,...JSON.parse(await ev.target.files[0].text())};Object.keys(days).forEach(k=>{days[k].t=Date.now();push(k)});store();render()}catch(e){alert('That file is not a backup from this app.')}};
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>localStorage.setItem(k,v);
+// reminders
+$('ics').onclick=()=>{const i=info();if(i.last===null)return alert('Log a period first.');
+ const f=n=>iso(n).replace(/-/g,'');let n=i.last,o=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//OurCycle//EN'],c=0;
+ while(c<6){n+=i.len;if(n<today)continue;c++;o.push('BEGIN:VEVENT','UID:ourcycle-'+c,'DTSTAMP:'+f(today)+'T000000Z','SEQUENCE:'+today,'DTSTART;VALUE=DATE:'+f(n),'SUMMARY:Cycle reminder','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Cycle reminder','TRIGGER:-P2D','END:VALARM','END:VEVENT')}
+ o.push('END:VCALENDAR');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([o.join('\r\n')],{type:'text/calendar'}));a.download='reminders.ics';a.click()};
+// lock
+const rand=()=>crypto.getRandomValues(new Uint8Array(32));
+const locked=()=>get('oc-lock');
+const label=()=>$('lockbtn').textContent=locked()?'Turn lock off':'Lock with fingerprint or face';
+async function verify(){try{await navigator.credentials.get({publicKey:{challenge:rand(),userVerification:'required',allowCredentials:[{type:'public-key',id:Uint8Array.from(atob(locked()),c=>c.charCodeAt(0))}]}});return true}catch(e){return false}}
+$('unlock').onclick=async()=>{if(await verify())$('cover').hidden=true};
+$('lockbtn').onclick=async()=>{
+ if(locked()){if(await verify())localStorage.removeItem('oc-lock')}
+ else try{const c=await navigator.credentials.create({publicKey:{challenge:rand(),rp:{name:'Our Cycle'},user:{id:rand(),name:'Our Cycle',displayName:'Our Cycle'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'}}});put('oc-lock',btoa(String.fromCharCode(...new Uint8Array(c.rawId))))}catch(e){alert('The lock could not be set up on this phone.')}
+ label()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&locked()){$('dlg').close();$('cover').hidden=false}});
+$('cover').hidden=!locked();label();
+// sync
+let pair=null,send=null;try{pair=JSON.parse(get('oc-pair'))}catch(e){}
+function push(k){if(send)send(k)}
+async function start(){
+ if(!pair){$('sync').textContent='Not connected.';return}
+ $('sync').textContent='Connecting…';
+ try{const u='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
+  const A=await import(u+'app.js'),U=await import(u+'auth.js'),F=await import(u+'firestore.js');
+  const app=A.initializeApp(pair.c);await U.signInAnonymously(U.getAuth(app));
+  const ref=F.doc(F.getFirestore(app),'couples',pair.id),fail=()=>$('sync').textContent='Sync failed. Check the Firebase setup.';
+  send=k=>{const e=days[k];F.setDoc(ref,{days:{[k]:{p:!!e.p,mood:e.mood||'',sym:e.sym||[],me:!!e.me,her:!!e.her,share:!!e.share,note:e.share?e.note||'':'',t:e.t||0}}},{merge:true}).catch(fail)};
+  F.onSnapshot(ref,{includeMetadataChanges:true},snap=>{if(snap.metadata.fromCache)return;const far=snap.data()?.days||{};
+   for(const k in far){const x=far[k],m=days[k];if(!m||x.t>(m.t||0))days[k]={...x,note:x.share?x.note:m?.share?'':m?.note||''}}
+   store();render();$('sync').textContent='Connected.';
+   for(const k in days)if(!far[k]||(days[k].t||0)>far[k].t)send(k)},fail)
+ }catch(e){$('sync').textContent='Could not connect. Check your internet and setup, then reopen.'}
+}
+$('conn').onclick=()=>{const v=$('code').value.trim();let p=null;
+ try{p=JSON.parse(atob(v))}catch(e){const c={};for(const m of v.matchAll(/(\w+)["']?\s*:\s*["']([^"']+)["']/g))c[m[1]]=m[2];if(c.apiKey&&c.projectId)p={c,id:crypto.randomUUID()}}
+ if(!p?.id)return alert('That is not a config or invite code.');put('oc-pair',JSON.stringify(p));location.reload()};
+$('invite').onclick=()=>{if(!pair)return alert('Connect first.');const t=btoa(JSON.stringify(pair));navigator.clipboard.writeText(t).then(()=>alert('Copied. Send it only to your partner.'),()=>{$('code').value=t})};
+$('stop').onclick=()=>{localStorage.removeItem('oc-pair');location.reload()};
+render();start();
+</script></body></html>
