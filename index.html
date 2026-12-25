@@ -2,35 +2,38 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><title>Our Cycle</title>
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f6f3fa;--card:#fff;--ink:#241a38;--mute:#6d6482;--plum:#6b3fa0;--per:#d6336c;--fer:#0f8f83;--line:#ddd5ea;color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--bg:#171124;--card:#221a33;--ink:#f1ecfa;--mute:#aea4c4;--plum:#b48ae8;--per:#ff6b9a;--fer:#4fd1c2;--line:#3a3050;color-scheme:dark}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));max-width:480px;margin:auto}
-h1,h2{font-family:Georgia,serif;margin:0 0 8px}h2{font-size:19px;margin-top:24px}
-#ring{width:220px;height:220px;border-radius:50%;margin:12px auto;display:grid;place-items:center}
-#ring div{width:180px;height:180px;border-radius:50%;background:var(--bg);display:grid;place-content:center;text-align:center;padding:12px}
-#ring b{font:40px Georgia,serif}
+:root{--bg:#1a0f24;--card:#2a1a38;--ink:#f7efe4;--mute:#bfadc9;--plum:#e0bd74;--per:#f06a93;--fer:#5fd6c0;--line:#4a3560;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0 auto;max-width:480px;background:radial-gradient(circle at 50% 0,#43245c,var(--bg) 60%) fixed;color:var(--ink);font:16px/1.5 system-ui,sans-serif;padding:calc(16px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
+h1,h2,#month{font-family:'Cormorant Garamond',Georgia,serif;color:var(--plum);margin:0 0 8px;text-align:center}h1{font-size:34px}
+.box{background:#ffffff0c;border:1px solid #e0bd7440;border-radius:22px;padding:16px;margin:14px 0;box-shadow:0 12px 30px #0005}
+#ring{width:250px;height:250px;border-radius:50%;margin:16px auto;display:grid;place-items:center;box-shadow:0 0 50px #e0bd7444}
+#ring>div{width:218px;height:218px;border-radius:50%;background:var(--bg);display:grid;place-content:center;text-align:center;padding:16px}
+#ring b{font:64px/1 'Cormorant Garamond',Georgia,serif;color:var(--plum)}
 .g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
-button,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px}
-.d{padding:8px 0;min-height:48px;font-size:14px}.d.p{background:var(--per);color:var(--bg)}.d.e{border:2px dashed var(--per)}.d.f{border:2px solid var(--fer)}.d.t{font-weight:700;text-decoration:underline}
-.d small{display:block;height:14px;font-size:11px}
-.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center}.on{background:var(--plum);color:var(--bg)}
-textarea{width:100%}p{margin:6px 0}.m{color:var(--mute);font-size:14px}
-dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:16px;width:92%;max-width:440px}
-[hidden]{display:none!important}
+button,textarea,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;max-width:100%;transition:.2s}button:active{transform:scale(.95)}
+.d{padding:8px 0;min-height:50px;font-size:14px}.d.p{background:var(--per);color:var(--bg)}.d.e{border:2px dashed var(--per)}.d.f{border:2px solid var(--fer)}.d.t{font-weight:700;text-decoration:underline}.d small{display:block;height:14px;font-size:11px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center}.on{background:var(--plum);color:#1a0f24}
+textarea,.wide{width:100%}p{margin:6px 0}.m{color:var(--mute);font-size:14px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:6px;background:#140b1d;padding:10px 8px calc(10px + env(safe-area-inset-bottom));z-index:5}
+.him .health{display:none}
+dialog{background:var(--bg);color:var(--ink);border:1px solid var(--plum);border-radius:22px;width:92%;max-width:440px}
 </style></head><body>
 <h1>Our Cycle</h1>
-<div id="ring"><div id="now"></div></div>
-<div class="row" style="justify-content:space-between"><button id="prev" aria-label="Previous month">‹</button><strong id="month"></strong><button id="next" aria-label="Next month">›</button></div>
-<div class="g" id="cal"></div>
-<p class="m">Pink: period. Dashed: expected period. Green outline: estimated fertile days. ♥ both want this day, ♡ one of you does.</p>
-<p class="m">These are estimates. Don’t use them to prevent pregnancy.</p>
-<h2>Patterns</h2><div id="stats"></div>
-<h2>Reminders</h2><p class="m">Adds your next 6 periods to the phone calendar, with an alert 2 days before. Do it again after each new period.</p><button id="ics">Add to calendar</button>
-<h2>App lock</h2><button id="lockbtn"></button>
-<h2>Partner sync</h2><p class="m" id="sync"></p><textarea id="code" rows="3" placeholder="Paste the Firebase config (first phone) or the invite code (second phone)"></textarea><div class="row"><button id="conn">Connect</button><button id="invite">Copy invite code</button><button id="stop">Stop syncing</button></div>
-<h2>Backup</h2><p class="m">Your entries stay on this phone. Save a backup often.</p>
-<div class="row"><button id="save">Save backup</button><label>Restore <input type="file" id="load" accept=".json"></label></div>
+<section data-v="today"><div id="ring"><div id="now"></div></div><div class="box" id="today"></div>
+<div class="box"><h2>I need…</h2><div class="row" id="needs"></div><p id="need"></p></div></section>
+<section data-v="cal" hidden><div class="box"><div class="row" style="justify-content:space-between"><button id="prev" aria-label="Previous month">‹</button><strong id="month"></strong><button id="next" aria-label="Next month">›</button></div><div class="g" id="cal"></div><p class="m">Pink: period. Dashed: expected. Green: estimated fertile. ♥ both, ♡ one. Estimates only; don’t use them to prevent pregnancy.</p></div></section>
+<section data-v="us" hidden><div class="box"><h2>Us</h2><p>Our anniversary</p><input type="date" id="ann"><p id="count"></p><p>Comfort list (snacks, relief, love language)</p><textarea id="fav" rows="4"></textarea></div><div class="box"><h2>Patterns</h2><div id="stats"></div></div></section>
+<section data-v="set" hidden>
+<div class="box"><h2>This phone</h2><div class="row" id="role"></div><div id="shares" class="health"><p class="m">Share with partner (period also shows fertile days):</p><div class="row" id="sh"></div></div></div>
+<div class="box"><h2>Alerts</h2><div class="row" id="opts"></div><button id="ics" class="on wide">Add alerts to calendar</button><p class="m">Alerts ring about 8 am, for 60 days. Use a separate “Our Cycle” calendar, and clear it before adding again.</p></div>
+<div class="box"><h2>App lock</h2><button id="lockbtn"></button></div>
+<div class="box"><h2>Partner sync</h2><p class="m" id="sync"></p><textarea id="code" rows="3" placeholder="Paste the config or invite code"></textarea><div class="row"><button id="conn">Connect</button><button id="invite">Copy invite code</button><button id="stop">Stop syncing</button></div></div>
+<div class="box"><h2>Backup</h2><div class="row"><button id="save">Save backup</button><label>Restore <input type="file" id="load" accept=".json"></label></div></div></section>
+<nav></nav>
+<div id="xmas" hidden style="position:fixed;inset:0;background:var(--bg);z-index:8;display:grid;place-content:center;padding:28px;text-align:center"><h1>Merry Christmas ✨</h1><p>I made this for us, so I can understand you better and show up when you need me.</p><p>Love, Prince</p><p class="m">Whose phone is this?</p><div class="row" style="justify-content:center"><button data-r="her" class="on">Hers</button><button data-r="him">Partner’s</button></div></div>
 <div id="cover" hidden style="position:fixed;inset:0;background:var(--bg);z-index:9;display:grid;place-content:center"><button id="unlock" class="on">Unlock Our Cycle</button></div>
 <dialog id="dlg"></dialog>
 <script>
@@ -81,16 +84,17 @@ function edit(k){
  const chip=(t,on,a)=>`<button type="button" class="${on?'on':''}" aria-pressed="${!!on}" ${a}>${t}</button>`;
  function draw(){
   d.innerHTML=`<h2>${new Date(k).toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'})}</h2>
-  <div class="row">${chip('Period day',e.p,'data-t="p"')}</div>
+  <div class="health"><div class="row">${chip('Period day',e.p,'data-t="p"')}</div>
   <p>Mood</p><div class="row">${['Happy','Calm','Low','Irritable','Anxious'].map(x=>chip(x,e.mood===x,`data-m="${x}"`)).join('')}</div>
   <p>Symptoms</p><div class="row">${['Cramps','Headache','Bloating','Fatigue','Cravings','Tender breasts','Acne'].map(x=>chip(x,e.sym.includes(x),`data-s="${x}"`)).join('')}</div>
-  <p>Intimacy: who wants this day?</p><div class="row">${chip('Her',e.her,'data-t="her"')}${chip('Him',e.me,'data-t="me"')}</div>
+  <p>What helped?</p><div class="row">${['Chocolate','Nap','Heat pad','Hug','Pain relief'].map(x=>chip(x,e.help===x,`data-h="${x}"`)).join('')}</div></div><p>Intimacy: who wants this day?</p><div class="row">${chip('Her',e.her,'data-t="her"')}${chip('Him',e.me,'data-t="me"')}</div>
   <textarea rows="2" placeholder="Note"></textarea><div class="row">${chip('Share this note with partner',e.share,'data-t="share"')}</div><div class="row"><button class="on" data-done>Save day</button><button data-cancel>Cancel</button></div>`;
   const t=d.querySelector('textarea');t.value=e.note||'';t.oninput=()=>e.note=t.value
  }
  d.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const s=b.dataset;
   if(s.cancel!==undefined){d.close();return}
   if(s.done!==undefined){e.t=Date.now();days[k]=e;store();push(k);d.close();render();return}
+  if(s.h)e.help=e.help===s.h?'':s.h;
   if(s.t)e[s.t]=!e[s.t];
   if(s.m)e.mood=e.mood===s.m?'':s.m;
   if(s.s)e.sym=e.sym.includes(s.s)?e.sym.filter(x=>x!==s.s):[...e.sym,s.s];
@@ -130,9 +134,15 @@ async function start(){
   const A=await import(u+'app.js'),U=await import(u+'auth.js'),F=await import(u+'firestore.js');
   const app=A.initializeApp(pair.c);await U.signInAnonymously(U.getAuth(app));
   const ref=F.doc(F.getFirestore(app),'couples',pair.id),fail=()=>$('sync').textContent='Sync failed. Check the Firebase setup.';
-  send=k=>{const e=days[k];F.setDoc(ref,{days:{[k]:{p:!!e.p,mood:e.mood||'',sym:e.sym||[],me:!!e.me,her:!!e.her,share:!!e.share,note:e.share?e.note||'':'',t:e.t||0}}},{merge:true}).catch(fail)};
+  send=k=>{const e=days[k],o={t:e.t||0},him=role()==='him',h=sh();
+   if(!him){if(h.period)o.p=!!e.p;if(h.mood)o.mood=e.mood||'';if(h.symptoms){o.sym=e.sym||[];o.help=e.help||''}}
+   if(him||h.intimacy){o.me=!!e.me;if(!him)o.her=!!e.her;else o.her=!!e.her}
+   if(e.share!==undefined){o.share=!!e.share;o.note=e.share?e.note||'':''}
+   F.setDoc(ref,{days:{[k]:o}},{merge:true}).catch(fail)};
+  sendUs=()=>F.setDoc(ref,{us},{merge:true}).catch(fail);
   F.onSnapshot(ref,{includeMetadataChanges:true},snap=>{if(snap.metadata.fromCache)return;const far=snap.data()?.days||{};
-   for(const k in far){const x=far[k],m=days[k];if(!m||x.t>(m.t||0))days[k]={...x,note:x.share?x.note:m?.share?'':m?.note||''}}
+   for(const k in far){const x=far[k],m=days[k];if(!m||x.t>(m.t||0))days[k]={...m,...x,note:x.share?x.note:x.share===false&&m?.share?'':m?.note||''}}
+   const fu=snap.data()?.us||{};let mine=false;for(const k in fu)if(!us[k]||fu[k].t>us[k].t)us[k]=fu[k];for(const k in us)if(!fu[k]||us[k].t>fu[k].t)mine=true;put('oc-us',JSON.stringify(us));if(mine)sendUs()
    store();render();$('sync').textContent='Connected.';
    for(const k in days)if(!far[k]||(days[k].t||0)>far[k].t)send(k)},fail)
  }catch(e){$('sync').textContent='Could not connect. Check your internet and setup, then reopen.'}
@@ -142,5 +152,47 @@ $('conn').onclick=()=>{const v=$('code').value.trim();let p=null;
  if(!p?.id)return alert('That is not a config or invite code.');put('oc-pair',JSON.stringify(p));location.reload()};
 $('invite').onclick=()=>{if(!pair)return alert('Connect first.');const t=btoa(JSON.stringify(pair));navigator.clipboard.writeText(t).then(()=>alert('Copied. Send it only to your partner.'),()=>{$('code').value=t})};
 $('stop').onclick=()=>{localStorage.removeItem('oc-pair');location.reload()};
+const load=(k,d)=>{try{return JSON.parse(get(k))||d}catch(e){return d}};
+var us=load('oc-us',{}),sendUs=null;
+function role(){return get('oc-role')}
+function sh(){return load('oc-sh',{period:1,mood:1,symptoms:1,intimacy:1})}
+const opts=()=>load('oc-al',{daily:1,fertile:1,period:1,PMS:1,dates:1});
+const setUs=(k,x)=>{us[k]={x,t:Date.now()};put('oc-us',JSON.stringify(us));if(sendUs)sendUs();render()};
+const toggles=(id,key,fn)=>{const o=fn();$(id).innerHTML=Object.keys(o).map(k=>`<button class="${o[k]?'on':''}" aria-pressed="${!!o[k]}">${k}</button>`).join('');[...$(id).children].forEach(b=>b.onclick=()=>{o[b.textContent]=o[b.textContent]?0:1;put(key,JSON.stringify(o));render()})};
+const tips={Period:['Offer a heat pad or warm drink.','Rest and be gentle with yourself.'],Follicular:['Plan something fun together.','A good time to start something new.'],Fertile:['Talk about your plans and protection.','Talk about your plans and protection.'],Luteal:['Ask how she slept.','Keep water close and sleep well.'],PMS:['Listen first; bring her favourite snack.','Go easy on yourself and ask for what you need.']};
+function extra(){
+ document.body.className=role()==='him'?'him':'';
+ const i=info();let h='<h2>Today</h2><p>Log a period to see today’s guide.</p>';
+ if(i.last!==null&&today-i.last<=60){
+  const pos=today-i.last,ov=i.len-14,ph=pos<i.per?'Period':pos>=ov-5&&pos<=ov+1?'Fertile':pos>=i.len-5?'PMS':pos<ov?'Follicular':'Luteal';
+  const c={};Object.values(days).forEach(e=>e.help&&(c[e.help]=(c[e.help]||0)+1));const best=Object.keys(c).sort((a,b)=>c[b]-c[a])[0];
+  const g=i.gaps,exp=n=>new Date((i.last+n)*864e5).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
+  h=`<h2>${ph==='Fertile'?'Fertile window':ph}</h2><p>${tips[ph][role()==='him'?0:1]}</p>${best?`<p>Helped before: ${best}</p>`:''}<p class="m">Next period: ${g.length>1&&Math.min(...g)!==Math.max(...g)?exp(Math.min(...g))+' – '+exp(Math.max(...g)):exp(i.len)}</p>`}
+ $('today').innerHTML=h;
+ $('needs').innerHTML=['A hug','Space','Food','Pain relief'].map(x=>`<button class="health">${x}</button>`).join('');
+ [...$('needs').children].forEach(b=>b.onclick=()=>setUs('need',b.textContent));
+ const n=us.need;$('need').textContent=n&&Date.now()-n.t<864e5?'She needs: '+n.x:'Nothing requested today.';
+ if(document.activeElement!==$('fav'))$('fav').value=us.fav?.x||'';
+ $('ann').value=us.ann?.x||'';
+ if(us.ann?.x){const d=new Date(us.ann.x);let t=Date.UTC(d0.getFullYear(),d.getUTCMonth(),d.getUTCDate())/864e5;if(t<today)t=Date.UTC(d0.getFullYear()+1,d.getUTCMonth(),d.getUTCDate())/864e5;$('count').textContent=t-today+' days to our anniversary'}
+ $('role').innerHTML=['her','him'].map(x=>`<button data-x="${x}" class="${role()===x?'on':''}">${x==='her'?'Hers':'Partner’s'}</button>`).join('');
+ [...$('role').children].forEach(b=>b.onclick=()=>{put('oc-role',b.dataset.x);render()});
+ toggles('sh','oc-sh',sh);toggles('opts','oc-al',opts)}
+const base=render;render=function(){base();extra()};
+$('fav').onchange=e=>setUs('fav',e.target.value);$('ann').onchange=e=>setUs('ann',e.target.value);
+$('ics').onclick=()=>{const i=info(),a=opts();if(i.last===null)return alert('Log a period first.');
+ const f=n=>iso(n).replace(/-/g,''),o=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//OurCycle//EN'];
+ const add=(n,id,t)=>o.push('BEGIN:VEVENT','UID:oc-'+id+'-'+f(n),'DTSTAMP:'+f(today)+'T000000Z','DTSTART;VALUE=DATE:'+f(n),'SUMMARY:OC · '+t,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:OC','TRIGGER:PT8H','END:VALARM','END:VEVENT');
+ for(let n=today;n<today+60;n++){const p=(n-i.last)%i.len,q=i.len-14-5,e=days[iso(n)]||{};
+  if(a.daily)add(n,'day','Day '+(p+1));
+  if(a.fertile){if(q-p>0&&q-p<4)add(n,'f','Window in '+(q-p)+' days');if(p===q)add(n,'f','Window opens');if(p===q+5)add(n,'f','Peak (estimate)');if(p===q+6)add(n,'f','Window closes')}
+  if(a.period){if(i.len-p<4)add(n,'p','Period in '+(i.len-p)+' days');if(p===0&&n>i.last)add(n,'p','Period expected. Log it if started')}
+  if(a.PMS&&p===i.len-5)add(n,'m','PMS days begin');
+  if(a.dates&&e.me&&e.her)add(n,'d','Our date')}
+ o.push('END:VCALENDAR');const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([o.join('\r\n')],{type:'text/calendar'}));l.download='our-cycle-alerts.ics';l.click()};
+const tabs={today:'Today',cal:'Calendar',us:'Us',set:'Settings'};
+for(const k in tabs){const b=document.createElement('button');b.textContent=tabs[k];if(k==='today')b.className='on';b.onclick=()=>{document.querySelectorAll('section').forEach(x=>x.hidden=x.dataset.v!==k);[...b.parentNode.children].forEach(x=>x.className=x===b?'on':'')};document.querySelector('nav').appendChild(b)}
+$('xmas').hidden=!!role();
+$('xmas').querySelectorAll('button').forEach(b=>b.onclick=()=>{put('oc-role',b.dataset.r);$('xmas').hidden=true;render()});
 render();start();
 </script></body></html>
