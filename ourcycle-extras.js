@@ -6,8 +6,8 @@
 "use strict";
 const KEY="oc-naughty-v1", LV=["Sweet","Playful","Romantic","Daring","Adventurous"],
 CATS=["Flirting","Connection","Dates","Questions","Challenges","Roleplay","Touch & affection"],
-MODES=["Truth or Dare","Would You Rather","Never Have I Ever","Finish the Sentence","Guess My Answer","Spin the Wheel","Couple's Dice","Roleplay Builder"],
-SECRET=MODES.slice(1,5);
+MODES=["Truth or Dare","Would You Rather","Never Have I Ever","Finish the Sentence","Guess My Answer","Spin the Wheel","Couple's Dice","Roleplay Builder","Real Life"],
+SECRET=MODES.slice(1,5).concat("Real Life");
 // level|category|kind|text
 const B=`0|1|Truth|What small thing makes you feel especially loved?
 0|2|Dare|Plan a simple date using only what you already have.
@@ -46,6 +46,16 @@ const POOL={
 "Finish the Sentence":["I find you most attractive when…","One thing I want us to try is…","I feel closest to you when…","The quickest way to get my attention is…"],
 "Guess My Answer":["My ideal night in","The compliment I like hearing most","Where I most like being kissed","What instantly puts me in the mood"],
 "Spin the Wheel":["Winner picks the next date","Thirty-second kiss","Five-minute massage","Share a favourite memory","One flirty dare, their choice","Cook or order for the other"]};
+const REAL=`Dumsor. The lights go off at 9pm and both phones are low.|Candles and stories|Straight to bed, not to sleep|Find somewhere with light
+Heavy rain all Saturday and nowhere to be.|Cook together|Stay under the cover all day|A film marathon
+We have just had a silly argument.|Talk it out now|Cool off, then talk|A long hug first
+It is month end and money is tight, but we want a date.|Cook something special at home|An evening walk and kelewele|Games night, loser does chores
+One of us has had a terrible day of lectures or work.|Listen without fixing|Food and quiet|Distract them with fun
+We get a whole weekend alone.|Travel somewhere new|Never leave the room|Half out, half in
+You catch me looking really good before we go out.|Say it out loud|Pull me in for a kiss|Suggest we arrive late
+I am on my period and cramping.|Hot water and a massage|Snacks and a film|Give me space, but check in
+Someone flirts with me right in front of you.|Join us, calmly|Watch and tease me later|Tell me how you felt
+It is 1am and neither of us can sleep.|Deep talk|Something to tire us out|Midnight food`.split("\n").map(l=>l.split("|"));
 const DICE=[["Kiss","Massage","Compliment","Whisper to","Tease","Cuddle"],["neck","shoulders","hands","back","lips","partner's choice"]];
 const ROLE=[["a hotel bar","a bookshop at closing","a delayed flight","a masquerade"],["two strangers","old rivals","a photographer and muse","exes who never got over it"],["one of you has a secret","you have only ten minutes","someone has to make the first move"]];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
@@ -80,41 +90,59 @@ function merge(x,y){
 
 function mount(root,opts={}){
   const names=opts.names||["Partner 1","Partner 2"], shared=opts.me===0||opts.me===1;
-  let S=fresh(),tab="play",level="all",cat="all",q="",mode=MODES[0],kind="Truth",editing=null,covered=false;
+  let S=fresh(),tab="play",level="all",cat="all",q="",mode=MODES[0],kind="Truth",editing=null,covered=false,open=false;
   try{S=migrate(JSON.parse(w.localStorage.getItem(KEY)))}catch(_){}
   const persist=()=>{try{w.localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}};
   const save=()=>{persist();opts.onChange?.(JSON.parse(JSON.stringify(S)));render()};
   const cards=()=>B.concat(Object.values(S.custom).filter(c=>!c.deleted));
-  const fits=c=>level==="all"||c.level===level;
+  const fits=c=>level==="all"||level==="build"||c.level===level;
   const log=(action,text,m)=>{const k=uid();S.history[k]={key:k,action,text,kind:m,at:Date.now()}};
   function deal(turn){
-    let text;
-    if(mode===MODES[0]){const p=cards().filter(c=>fits(c)&&c.kind===kind);text=p.length?rnd(p).text:"No "+kind+" cards at this level."}
+    let text,choices;
+    const step=S.game&&!S.game.over?(S.game.step||0)+1:0,heat=level==="build"?LV[Math.min(4,step/3|0)]:null;
+    if(mode===MODES[0]){const p=cards().filter(c=>fits(c)&&(!heat||c.level===heat)&&c.kind===kind);text=p.length?rnd(p).text:"No "+kind+" cards at this level."}
     else if(mode==="Couple's Dice")text=rnd(DICE[0])+" · "+rnd(DICE[1]);
     else if(mode==="Roleplay Builder")text="Setting: "+rnd(ROLE[0])+". You are "+rnd(ROLE[1])+". Twist: "+rnd(ROLE[2])+".";
+    else if(mode==="Real Life"){const r=rnd(REAL.concat(Object.values(S.items||{}).map(x=>x.v).filter(x=>x.type==="situation").map(x=>x.parts)));text=r[0];choices=r.slice(1)}
     else text=rnd(POOL[mode]);
-    S.game={id:uid(),n:(S.game?.n||0)+1,mode,text,turn,answers:{},paused:false,pAt:0};
+    S.game={id:uid(),n:(S.game?.n||0)+1,mode,text,choices,step,turn,answers:{},paused:false,pAt:0};
     covered=false;save();
   }
   const btn=(act,label,v="",on)=>`<button type="button" data-a="${act}" data-v="${esc(v)}"${on===undefined?"":` aria-pressed="${on}"`}>${esc(label)}</button>`;
   const select=(id,list,val,all)=>`<select data-s="${id}" aria-label="${id}">${(all?[["all",all]]:[]).concat(list.map(x=>[x,x])).map(([v,t])=>`<option value="${esc(v)}"${v===val?" selected":""}>${esc(t)}</option>`).join("")}</select>`;
+  const INFO=[["Tell me, or show me","M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-6 2 1 2 2 3 3"],["Choose, then compare","M7 7h11l-3-3M17 17H6l3 3"],["Confessions, side by side","M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M8 12h8"],["Complete the thought","M5 18h14M7 14l9-9 3 3-9 9H7z"],["How well do you know me?","M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 18h0"],["Leave it to chance","M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 4v8l6 4"],["Roll an action and a spot","M5 5h14v14H5zM9 9h0M15 15h0M12 12h0"],["A scene for two","M4 5h16v6c0 5-4 8-8 8s-8-3-8-8zM9 10h0M15 10h0"],["Would we choose the same?","M4 11l8-7 8 7M6 10v10h12V10"]];
+  const HEAT=[["all","A mix","A bit of everything"],["Sweet","Sweet","Soft and warm"],["Playful","Playful","Teasing"],["Romantic","Romantic","Close and slow"],["Daring","Daring","Turn it up"],["Adventurous","Wild","Nothing held back"],["build","Build up","Starts sweet, climbs every 3 cards"]];
+  const icon=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   function play(){
-    const g=S.game;
-    let h=`<div class="modes">${MODES.map(m=>btn("mode",m,m,m===mode)).join("")}</div>`;
-    if(mode===MODES[0])h+=btn("kind","Truth","Truth",kind==="Truth")+btn("kind","Dare","Dare",kind==="Dare");
-    if(!g||g.over)return h+`<p>${esc(names[0])} goes first.</p>`+btn("start","Start game");
-    if(g.paused)return h+`<article><p>Game paused.</p>${btn("pause","Resume")}</article>`;
-    h+=`<article><small>${esc(g.mode)}: ${esc(names[g.turn])}'s turn</small><p>${esc(g.text)}</p>`;
-    const secret=SECRET.includes(g.mode),both=0 in g.answers&&1 in g.answers;
-    if(secret&&!both){
+    const g=S.game,live=g&&!g.over,h=HEAT.find(x=>x[0]===level);
+    let out=`<header><h3>Just the two of us</h3><p>Pick a game. Go as far as you both like.</p></header>`;
+    if(live)out+=`<button type="button" class="resume" data-a="resume"><span>Still on the table</span><b>${esc(g.mode)}</b></button>`;
+    out+=`<p class="lab">Heat for Truth or Dare: <b>${h[2]}</b></p><div class="heat">${HEAT.map(x=>btn("heat",x[1],x[0],x[0]===level)).join("")}</div>`;
+    out+=`<div class="tiles">${MODES.map((m,i)=>`<button type="button" class="tile t${i}" data-a="open" data-v="${esc(m)}">${icon(INFO[i][1])}<b>${esc(m)}</b><span>${INFO[i][0]}</span></button>`).join("")}</div>`;
+    return out+(open&&g?table(g):"");
+  }
+  function table(g){
+    const secret=SECRET.includes(g.mode),both=0 in g.answers&&1 in g.answers,mine=!shared||opts.me===g.turn;
+    let body="",main="";
+    if(g.over)body="<p>That round is over.</p>";
+    else if(g.paused){body="<p>Paused. Take your time.</p>";main=btn("pause","Carry on")}
+    else if(secret&&!both){
       const who=shared?opts.me:(g.turn in g.answers?1-g.turn:g.turn);
-      if(who in g.answers)h+=`<p>Answer locked in. Waiting for ${esc(names[1-who])}.</p>`;
-      else if(covered)h+=`<p>Pass the phone to ${esc(names[who])}.</p>`+btn("uncover","I'm "+names[who]);
-      else h+=`<label>${esc(names[who])}, answer privately<textarea data-ans maxlength="500"></textarea></label>`+btn("answer","Lock answer",who);
-    }else if(secret)h+=[0,1].map(i=>`<p><b>${esc(names[i])}:</b> ${esc(g.answers[i])}</p>`).join("");
-    const mine=!shared||opts.me===g.turn;
-    h+="<div>"+(mine?((!secret||both)?btn("done","Done, next turn"):"")+btn("skip","Skip card")+btn("pass","Pass turn"):"")+btn("pause","Pause")+btn("end","End game")+"</div></article>";
-    return h;
+      if(who in g.answers)body=`<p>Your answer is sealed. Waiting for ${esc(names[1-who])}.</p>`;
+      else if(covered){body=`<p>Hand the phone to ${esc(names[who])}.</p>`;main=btn("uncover","I’m "+names[who])}
+      else if(g.choices){body="<p>What would you do? Choose in secret.</p>"+g.choices.map(o=>`<button type="button" class="main" data-a="answer" data-v="${who}" data-o="${esc(o)}">${esc(o)}</button>`).join("")}
+      else{body=`<textarea data-ans maxlength="500" rows="3" placeholder="Only you can see this for now" aria-label="${esc(names[who])}, your answer"></textarea>`;main=btn("answer","Seal my answer",who)}
+    }else{
+      if(secret)body=[0,1].map(i=>`<blockquote><small>${esc(names[i])}</small>${esc(g.answers[i])}</blockquote>`).join("");
+      if(g.choices){const n=Object.values(S.history).filter(x=>x.action==="matched").length;body+=g.answers[0]===g.answers[1]?`<p><b>In sync.</b> Seal it with a kiss. Matches so far: ${n+1}</p>`:`<p><b>Different.</b> Each of you has 30 seconds to argue your case. Matches so far: ${n}</p>`}
+      if(g.mode===MODES[0])body+=`<div class="pick">${btn("kind","Truth","Truth",kind==="Truth")}${btn("kind","Dare","Dare",kind==="Dare")}</div>`;
+      if(mine)main=btn("done",secret?"Next round":"We did it");
+      else body+=`<p>${esc(names[g.turn])} is playing this one.</p>`;
+    }
+    return `<div class="table" role="dialog" aria-modal="true" aria-label="${esc(g.mode)}"><div class="top">${btn("close","✕")}<b>${esc(g.mode)}</b>${g.over||g.paused?"<i></i>":btn("pause","❚❚")}</div>`
+      +(g.over?"":`<p class="turn">${esc(names[g.turn])}, you’re up</p><div class="card" data-card="${g.id}"><p>${esc(g.text)}</p></div>`)
+      +`<div class="act">${body}${main.replace('type="button"','type="button" class="main"')}`
+      +(!g.over&&!g.paused&&mine?`<div>${btn("skip","Another card")}${btn("pass","Pass")}${btn("end","End game")}</div>`:"")+`</div></div>`;
   }
   function library(){
     const list=cards().filter(c=>fits(c)&&(cat==="all"||cat==="Favourites"&&S.favs[c.id]?.on||c.category===cat)&&c.text.toLowerCase().includes(q.toLowerCase()));
@@ -124,27 +152,45 @@ function mount(root,opts={}){
     const c=S.custom[editing]||{level:LV[0],category:CATS[0],kind:"Truth",text:""};
     return `<label>Card text<textarea data-text maxlength="500">${esc(c.text)}</textarea></label>${select("newlevel",LV,c.level)}${select("newcat",CATS,c.category)}${select("newkind",["Truth","Dare"],c.kind)}${btn("add",editing?"Save changes":"Add card")}`;
   }
+  function deck(){const c=root.querySelector("[data-card]");if(c&&c.dataset.card!==shown){shown=c.dataset.card;c.classList.add("new")}}
   function render(){
     let body;
     if(tab==="play")body=play();
     else if(tab==="library")body=`<input data-q placeholder="Search cards" aria-label="Search cards" value="${esc(q)}">${select("cat",["Favourites",...CATS],cat,"All categories")}<div data-list>${library()}</div>`;
     else if(tab==="create")body=create();
     else body=Object.values(S.history).sort((a,b)=>b.at-a.at).slice(0,100).map(x=>`<article><small>${esc(x.action)}, ${esc(x.kind)}, ${esc(new Date(x.at).toLocaleString())}</small><p>${esc(x.text)}</p></article>`).join("")||"<p>No activity yet. Finish a turn to see it here.</p>";
-    root.innerHTML=`<style>.ocx{color:var(--ink,#352638)}.ocx button,.ocx input,.ocx select,.ocx textarea{font:inherit;min-height:44px;margin:3px;padding:8px 12px;border:1px solid var(--line,#e5d8df);border-radius:12px;background:var(--card,#fff);color:inherit}.ocx input,.ocx textarea,.ocx select{width:100%;box-sizing:border-box;margin:6px 0}.ocx [aria-pressed=true]{background:var(--plum,#70465f);color:var(--bg,#fff)}.ocx article{border:1px solid var(--line,#e5d8df);border-radius:16px;padding:12px;margin:8px 0;background:var(--card,#fff)}.ocx :focus-visible{outline:3px solid var(--plum,#70465f)}.ocx .tabs{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}.ocx .tabs button{border:0;background:none;border-radius:0;margin:0;color:inherit}.ocx .tabs [aria-pressed=true]{background:none;color:var(--plum);box-shadow:inset 0 -3px var(--plum)}.ocx .modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.ocx .modes button{margin:0;min-height:64px;text-align:left;border-radius:16px;font-weight:700}.ocx article p{font-size:1.2rem;line-height:1.5}</style><div class="ocx"><div class="tabs">${[["play","Games"],["library","Cards"],["create","Create"],["history","History"]].map(([v,t])=>btn("tab",t,v,v===tab)).join("")}</div>${select("level",LV,level,"All intensity levels")}${body}<p><small>Either of you can skip, pause or stop at any time.</small></p></div>`;
+    root.innerHTML=`<style>.ocx{color:var(--ink,#352638)}.ocx button,.ocx input,.ocx select,.ocx textarea{font:inherit;min-height:44px;margin:3px;padding:8px 12px;border:1px solid var(--line,#e5d8df);border-radius:12px;background:var(--card,#fff);color:inherit}.ocx input,.ocx textarea,.ocx select{width:100%;box-sizing:border-box;margin:6px 0}.ocx [aria-pressed=true]{background:var(--plum,#70465f);color:var(--bg,#fff)}.ocx article{border:1px solid var(--line,#e5d8df);border-radius:16px;padding:12px;margin:8px 0;background:var(--card,#fff)}.ocx :focus-visible{outline:3px solid var(--plum,#70465f)}.ocx .tabs{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}.ocx .tabs button{border:0;background:none;border-radius:0;margin:0;color:inherit}.ocx .tabs [aria-pressed=true]{background:none;color:var(--plum);box-shadow:inset 0 -3px var(--plum)}.ocx .modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.ocx .modes button{margin:0;min-height:64px;text-align:left;border-radius:16px;font-weight:700}.ocx article p{font-size:1.2rem;line-height:1.5}.ocx h3{font:700 2rem 'Cormorant Garamond',Georgia,serif;margin:0;color:var(--plum)}.ocx header p{margin:2px 0 14px;opacity:.8}.ocx .lab{margin:14px 0 4px}
+.ocx .heat{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.ocx .heat button{flex:none;border-radius:30px;margin:0}
+.ocx .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}.ocx .tile{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;text-align:left;margin:0;min-height:132px;padding:14px;border:0;border-radius:22px;color:#fff;background:linear-gradient(145deg,#c8234c,#7d0f38);box-shadow:0 8px 20px #7d0f3833}
+.ocx .tile b{font:700 1.3rem/1.1 'Cormorant Garamond',Georgia,serif}.ocx .tile span{font-size:.78rem;opacity:.9}.ocx svg{width:30px;height:30px;fill:none;stroke:#ffd98a;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;margin-bottom:auto}
+.ocx .t0{grid-column:1/-1}.ocx .t1,.ocx .t6{background:linear-gradient(145deg,#d9546b,#a51d4e)}.ocx .t2,.ocx .t5{background:linear-gradient(145deg,#b8621b,#8a2f1d)}.ocx .t3,.ocx .t4{background:linear-gradient(145deg,#8e2a63,#5a1245)}
+.ocx .resume{width:100%;display:flex;justify-content:space-between;align-items:center;border:2px solid #d9a441;margin:0}
+.ocx .table{position:fixed;inset:0;z-index:60;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:calc(12px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));background:radial-gradient(circle at 50% 30%,#b01d4c,#5c0b2c);color:#fff6ea;text-align:center}
+.ocx .top{display:flex;justify-content:space-between;align-items:center}.ocx .top i{width:44px}.ocx .table button{background:#ffffff1a;border:1px solid #ffffff40;color:#fff6ea}
+.ocx .turn{margin:0;color:#ffd98a}.ocx .card{flex:1 0 240px;display:grid;place-items:center;padding:28px;border-radius:28px;background:#fffaf2;color:#3a0f22;border:2px solid #d9a441;box-shadow:inset 0 0 0 7px #fffaf2,inset 0 0 0 8px #d9a44188,0 20px 40px #0005}.ocx .card p{font:700 1.9rem/1.3 'Cormorant Garamond',Georgia,serif;margin:0}
+.ocx .table .main{display:block;width:100%;min-height:54px;margin:8px 0;border:0;border-radius:30px;background:#ffd98a;color:#3a0f22;font-weight:700}.ocx .table .pick [aria-pressed=true]{background:#fff6ea!important;color:#5c0b2c!important}
+.ocx blockquote{margin:6px 0;padding:10px;border-radius:14px;background:#ffffff1a;text-align:left}.ocx blockquote small{display:block;color:#ffd98a}
+body[data-p] #games.box{background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
+@media(prefers-reduced-motion:no-preference){.ocx .card.new{animation:deal .45s ease}@keyframes deal{from{transform:rotateY(70deg) scale(.92);opacity:0}}}</style><div class="ocx"><div class="tabs">${[["play","Play"],["library","Cards"],["create","Create"],["history","Memories"]].map(([v,t])=>btn("tab",t,v,v===tab)).join("")}</div>${tab==="library"?select("level",LV,level,"All heat levels"):""}${body}<p><small>Either of you can skip, pause or stop at any time.</small></p></div>`;
+    deck();
   }
+  let shown="";
   root.onclick=e=>{
     const b=e.target.closest("[data-a]");if(!b)return;
     const a=b.dataset.a,v=b.dataset.v,g=S.game,val=k=>root.querySelector(`[data-s="${k}"]`).value;
     if(a==="tab"){tab=v;editing=null}
     else if(a==="mode"){mode=v;return g&&!g.over?deal(g.turn):render()}
     else if(a==="kind"){kind=v;return g&&!g.over?deal(g.turn):render()}
-    else if(a==="start")return deal(0);
+    else if(a==="open"){mode=v;open=true;return g&&!g.over&&g.mode===v?render():deal(g&&!g.over?g.turn:0)}
+    else if(a==="resume"){mode=g.mode;open=true}
+    else if(a==="close")open=false;
+    else if(a==="heat")level=v;
     else if(a==="skip"){log("skipped",g.text,g.mode);return deal(g.turn)}
-    else if(a==="done"||a==="pass"){log(a==="done"?"completed":"passed",g.text,g.mode);return deal(1-g.turn)}
+    else if(a==="done"||a==="pass"){log(a==="pass"?"passed":g.choices&&g.answers[0]===g.answers[1]?"matched":"completed",g.text,g.mode);return deal(1-g.turn)}
     else if(a==="pause"){g.paused=!g.paused;g.pAt=Date.now();return save()}
     else if(a==="end"){S.game={id:uid(),n:g.n+1,mode:g.mode,over:true,text:"",turn:0,answers:{},paused:false,pAt:0};return save()}
     else if(a==="uncover")covered=false;
-    else if(a==="answer"){const t=root.querySelector("[data-ans]").value.trim();if(!t)return;g.answers[v]=t;covered=!shared;return save()}
+    else if(a==="answer"){const t=b.dataset.o||root.querySelector("[data-ans]").value.trim();if(!t)return;g.answers[v]=t;covered=!shared;return save()}
     else if(a==="fav"){S.favs[v]={on:!S.favs[v]?.on,at:Date.now()};return save()}
     else if(a==="edit"){editing=v;tab="create"}
     else if(a==="del"){if(!w.confirm("Delete this card for both of you?"))return;S.custom[v]={...S.custom[v],deleted:true,at:Date.now()};return save()}
