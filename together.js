@@ -2,6 +2,7 @@
 (function(w){
 const Q=`What made you think of me today?|When did you last feel really close to me?|What is one thing I do that you never want me to stop?|What should our next date look like?|What is something you have been wanting to tell me?|Which small moment of ours do you replay?|What do you need more of from me this week?|What are you most proud of me for?|What scares you a little about the future, and how can I help?|Where do you want us to be in a year?|What song sounds like us right now?|What did you first find irresistible about me?|How do you like to be comforted?|What is a tradition we should start?|What made you laugh hardest with me?|What can we do for each other this week that costs nothing?|When do you find me most attractive?|What have you learnt about love from us?|What would a perfect lazy day together include?|What is one thing you want to try together?|What do you miss when we are apart?`.split('|');
 const Y=['Slow full-body massage','Shower together','Kissing somewhere new','Blindfold play','Light teasing and making each other wait','Roleplay night','Flirty voice notes during the day','Slow dancing at home','Lingerie or a chosen outfit','Trying a new position','Using ice or warm oil','A night with phones off'];
+if(w.Packs){Q.push(...Packs.daily);Y.push(...Packs.ymn)}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const day=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 function daily(el,{state,me,save}){
@@ -12,8 +13,11 @@ function daily(el,{state,me,save}){
  else if(!a(me))h+='<textarea rows="3" maxlength="500" aria-label="Your answer" placeholder="Your answer"></textarea><button class="on">Send answer</button>';
  else if(!a(1-me))h+='<p class="m">Sent. Your partner’s answer unlocks when they reply.</p>';
  else h+=`<p><b>You:</b> ${esc(a(me))}</p><p><b>Partner:</b> ${esc(a(1-me))}</p>`;
+ const past=Object.keys(state.daily||{}).filter(k=>k.endsWith('|0')).map(k=>k.slice(0,10)).filter(x=>x<d&&state.daily[x+'|1']).sort().reverse().slice(0,60);
+ const open=el.querySelector('details')?.open;
+ if(past.length&&me!==undefined)h+=`<details${open?' open':''}><summary>Our past answers (${past.length})</summary>${past.map(x=>`<p><small>${x}</small><br><b>${esc(state.daily[x+'|q']?.v||Q[Math.floor(Date.parse(x)/864e5)%Q.length])}</b><br>You: ${esc(state.daily[x+'|'+me].v)}<br>Partner: ${esc(state.daily[x+'|'+(1-me)].v)}</p>`).join('')}</details>`;
  el.innerHTML=h;
- const b=el.querySelector('button');if(b)b.onclick=()=>{const t=el.querySelector('textarea'),v=t.value.trim();if(!v)return;t.blur();t.value='';save('daily',d+'|'+me,v)};
+ const b=el.querySelector('button');if(b)b.onclick=()=>{const t=el.querySelector('textarea'),v=t.value.trim();if(!v)return;t.blur();t.value='';save('daily',d+'|q',q);save('daily',d+'|'+me,v)};
 }
 function ymn(el,{state,me,save}){
  let h='<h2>Yes, maybe, no</h2><p class="m">Only things you are both open to are revealed. A “no” is never shown.</p>';

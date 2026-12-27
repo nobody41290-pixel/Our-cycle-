@@ -58,9 +58,10 @@ Someone flirts with me right in front of you.|Join us, calmly|Watch and tease me
 It is 1am and neither of us can sleep.|Deep talk|Something to tire us out|Midnight food`.split("\n").map(l=>l.split("|"));
 const DICE=[["Kiss","Massage","Compliment","Whisper to","Tease","Cuddle"],["neck","shoulders","hands","back","lips","partner's choice"]];
 const ROLE=[["a hotel bar","a bookshop at closing","a delayed flight","a masquerade"],["two strangers","old rivals","a photographer and muse","exes who never got over it"],["one of you has a secret","you have only ten minutes","someone has to make the first move"]];
+if(w.Packs)Packs.extend({B,POOL,DICE,ROLE,REAL});
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const rnd=a=>w.Packs?Packs.pick(a):a[Math.floor(Math.random()*a.length)];
 const fresh=()=>({version:2,custom:{},favs:{},history:{},game:null});
 
 function migrate(s){
@@ -134,7 +135,7 @@ function mount(root,opts={}){
       else{body=`<textarea data-ans maxlength="500" rows="3" placeholder="Only you can see this for now" aria-label="${esc(names[who])}, your answer"></textarea>`;main=btn("answer","Seal my answer",who)}
     }else{
       if(secret)body=[0,1].map(i=>`<blockquote><small>${esc(names[i])}</small>${esc(g.answers[i])}</blockquote>`).join("");
-      if(g.choices){const n=Object.values(S.history).filter(x=>x.action==="matched").length;body+=g.answers[0]===g.answers[1]?`<p><b>In sync.</b> Seal it with a kiss. Matches so far: ${n+1}</p>`:`<p><b>Different.</b> Each of you has 30 seconds to argue your case. Matches so far: ${n}</p>`}
+      if(g.choices){const n=Object.values(S.history).filter(x=>x.action==="matched").length;body+=g.answers[0]===g.answers[1]?`<p><b>In sync.</b> Seal it with a kiss. Matches so far: ${n+1}</p>`:`<p><b>Different.</b> Each of you argues your case. <button type="button" data-a="argue">Start 30s</button> Matches so far: ${n}</p>`}
       if(g.mode===MODES[0])body+=`<div class="pick">${btn("kind","Truth","Truth",kind==="Truth")}${btn("kind","Dare","Dare",kind==="Dare")}</div>`;
       if(mine)main=btn("done",secret?"Next round":"We did it");
       else body+=`<p>${esc(names[g.turn])} is playing this one.</p>`;
@@ -178,6 +179,7 @@ body[data-p] #games.box{background:none!important;border:0!important;box-shadow:
   root.onclick=e=>{
     const b=e.target.closest("[data-a]");if(!b)return;
     const a=b.dataset.a,v=b.dataset.v,g=S.game,val=k=>root.querySelector(`[data-s="${k}"]`).value;
+    if(a==="argue"){let s=30;clearInterval(b.t);b.disabled=true;b.textContent="30s";const t=setInterval(()=>{if(!b.isConnected||--s<=0){clearInterval(t);b.disabled=false;b.textContent="Time! Again?";navigator.vibrate?.(300)}else b.textContent=s+"s"},1000);return}
     if(a==="tab"){tab=v;editing=null}
     else if(a==="mode"){mode=v;return g&&!g.over?deal(g.turn):render()}
     else if(a==="kind"){kind=v;return g&&!g.over?deal(g.turn):render()}
