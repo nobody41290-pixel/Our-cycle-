@@ -4,7 +4,7 @@
    localStorage here is NOT encrypted; the host encrypts before upload. */
 (function(w){
 "use strict";
-const KEY="oc-naughty-v1", LV=["Sweet","Playful","Romantic","Daring","Adventurous"],
+const KEY="oc-naughty-v1", LV=["Sweet","Flirt","Romantic","Daring","Adventurous"],
 CATS=["Flirting","Connection","Dates","Questions","Challenges","Roleplay","Touch & affection"],
 MODES=["Truth or Dare","Would You Rather","Never Have I Ever","Finish the Sentence","Guess My Answer","Spin the Wheel","Couple's Dice","Roleplay Builder","Real Life"],
 SECRET=MODES.slice(1,5).concat("Real Life");
@@ -66,12 +66,13 @@ const fresh=()=>({version:2,custom:{},favs:{},history:{},game:null});
 
 function migrate(s){
   if(!s)return fresh();
-  if(s.version===2)return Object.assign(fresh(),s);
+  const flirt=o=>{for(const [k,c] of Object.entries(o.custom))if(c.level==="Playful")o.custom[k]={...c,level:"Flirt"};return o};
+  if(s.version===2)return flirt(Object.assign(fresh(),s,{custom:{...s.custom}}));
   const o=fresh();
   (s.custom||[]).forEach(c=>o.custom[c.id]={...c,at:0});
   (s.favourites||[]).forEach(id=>o.favs[id]={on:true,at:0});
   (s.history||[]).forEach((h,i)=>{const k=h.at+"-"+i;o.history[k]={...h,key:k}});
-  return o;
+  return flirt(o);
 }
 // Per item the newest edit wins; deletes are tombstones so they don't come back.
 function merge(x,y){
@@ -91,34 +92,36 @@ function merge(x,y){
 
 function mount(root,opts={}){
   const names=opts.names||["Partner 1","Partner 2"], shared=opts.me===0||opts.me===1;
-  let S=fresh(),tab="play",level="all",cat="all",q="",mode=MODES[0],kind="Truth",editing=null,covered=false,open=false;
+  let S=fresh(),tab="play",level="Sweet",libLevel="all",cat="all",q="",mode=MODES[0],kind="Truth",editing=null,covered=false,open=false;
   try{S=migrate(JSON.parse(w.localStorage.getItem(KEY)))}catch(_){}
   const persist=()=>{try{w.localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}};
   const save=()=>{persist();opts.onChange?.(JSON.parse(JSON.stringify(S)));render()};
   const cards=()=>B.concat(Object.values(S.custom).filter(c=>!c.deleted));
-  const fits=c=>level==="all"||level==="build"||c.level===level;
+  const fits=c=>libLevel==="all"||c.level===libLevel;
   const log=(action,text,m)=>{const k=uid();S.history[k]={key:k,action,text,kind:m,at:Date.now()}};
+  // every mode draws only from the chosen intensity
+  function pool(m,i){const raw=(w.Levels?.[m]||[])[i]||[],P=w.Packs,tame=a=>a.filter(t=>!/teas|hotel|mood|kiss|body/i.test(t));
+    if(m==="Real Life")return raw.map(r=>r.split(";")).concat(i?[]:REAL.filter(r=>!/private|kiss|cuddl/i.test(r.join(" "))),Object.values(S.items||{}).map(x=>x.v).filter(x=>x.type==="situation").map(x=>x.parts));
+    return i?raw:raw.concat(m==="Would You Rather"||m==="Guess My Answer"?tame(POOL[m].slice(5)):m==="Never Have I Ever"||m==="Finish the Sentence"?POOL[m].slice(m[0]==="N"?5:4):m==="Spin the Wheel"?POOL[m].slice(6):[])}
   function deal(turn){
-    let text,choices;
-    const step=S.game&&!S.game.over?(S.game.step||0)+1:0,heat=level==="build"?LV[Math.min(4,step/3|0)]:null;
-    if(mode===MODES[0]){const p=cards().filter(c=>fits(c)&&(!heat||c.level===heat)&&c.kind===kind);text=p.length?rnd(p).text:"No "+kind+" cards at this level."}
-    else if(mode==="Couple's Dice")text=rnd(DICE[0])+" · "+rnd(DICE[1]);
-    else if(mode==="Roleplay Builder")text="Setting: "+rnd(ROLE[0])+". You are "+rnd(ROLE[1])+". Twist: "+rnd(ROLE[2])+".";
-    else if(mode==="Real Life"){const r=rnd(REAL.concat(Object.values(S.items||{}).map(x=>x.v).filter(x=>x.type==="situation").map(x=>x.parts)));text=r[0];choices=r.slice(1)}
-    else text=rnd(POOL[mode]);
-    S.game={id:uid(),n:(S.game?.n||0)+1,mode,text,choices,step,turn,answers:{},paused:false,pAt:0};
+    let text,choices;const i=LV.indexOf(level);
+    if(mode===MODES[0]){const p=cards().filter(c=>c.level===level&&c.kind===kind);text=p.length?rnd(p).text:"No "+kind+" cards at this level."}
+    else if(mode==="Couple's Dice"){const [a,b]=w.Levels[mode][i].map(x=>x.split(";"));text=a[Math.random()*a.length|0]+" · "+b[Math.random()*b.length|0]}
+    else if(mode==="Real Life"){const r=rnd(pool(mode,i));text=r[0];choices=r.slice(1)}
+    else text=rnd(pool(mode,i));
+    S.game={id:uid(),n:(S.game?.n||0)+1,mode,text,choices,level,turn,answers:{},paused:false,pAt:0};
     covered=false;save();
   }
   const btn=(act,label,v="",on)=>`<button type="button" data-a="${act}" data-v="${esc(v)}"${on===undefined?"":` aria-pressed="${on}"`}>${esc(label)}</button>`;
   const select=(id,list,val,all)=>`<select data-s="${id}" aria-label="${id}">${(all?[["all",all]]:[]).concat(list.map(x=>[x,x])).map(([v,t])=>`<option value="${esc(v)}"${v===val?" selected":""}>${esc(t)}</option>`).join("")}</select>`;
   const INFO=[["Tell me, or show me","M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-6 2 1 2 2 3 3"],["Choose, then compare","M7 7h11l-3-3M17 17H6l3 3"],["Confessions, side by side","M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M8 12h8"],["Complete the thought","M5 18h14M7 14l9-9 3 3-9 9H7z"],["How well do you know me?","M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 18h0"],["Leave it to chance","M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 4v8l6 4"],["Roll an action and a spot","M5 5h14v14H5zM9 9h0M15 15h0M12 12h0"],["A scene for two","M4 5h16v6c0 5-4 8-8 8s-8-3-8-8zM9 10h0M15 10h0"],["Would we choose the same?","M4 11l8-7 8 7M6 10v10h12V10"]];
-  const HEAT=[["all","A mix","A bit of everything"],["Sweet","Sweet","Soft and warm"],["Playful","Playful","Teasing"],["Romantic","Romantic","Close and slow"],["Daring","Daring","Turn it up"],["Adventurous","Wild","Nothing held back"],["build","Build up","Starts sweet, climbs every 3 cards"]];
+  const HEAT=[["Sweet","Sweet","Soft and warm"],["Flirt","Flirt","Cheeky and teasing"],["Romantic","Romantic","Close and slow"],["Daring","Daring","Turn it up"],["Adventurous","Adventurous","Bold, with a clear yes from both"]];
   const icon=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   function play(){
     const g=S.game,live=g&&!g.over,h=HEAT.find(x=>x[0]===level);
     let out=`<header><h3>Just the two of us</h3><p>Pick a game. Go as far as you both like.</p></header>`;
     if(live)out+=`<button type="button" class="resume" data-a="resume"><span>Still on the table</span><b>${esc(g.mode)}</b></button>`;
-    out+=`<p class="lab">Heat for Truth or Dare: <b>${h[2]}</b></p><div class="heat">${HEAT.map(x=>btn("heat",x[1],x[0],x[0]===level)).join("")}</div>`;
+    out+=`<p class="lab">Intensity: <b>${h[2]}</b></p><div class="heat">${HEAT.map(x=>btn("heat",x[1],x[0],x[0]===level)).join("")}</div>`;
     out+=`<div class="tiles">${MODES.map((m,i)=>`<button type="button" class="tile t${i}" data-a="open" data-v="${esc(m)}">${icon(INFO[i][1])}<b>${esc(m)}</b><span>${INFO[i][0]}</span></button>`).join("")}</div>`;
     return out+(open&&g?table(g):"");
   }
@@ -160,19 +163,19 @@ function mount(root,opts={}){
     else if(tab==="library")body=`<input data-q placeholder="Search cards" aria-label="Search cards" value="${esc(q)}">${select("cat",["Favourites",...CATS],cat,"All categories")}<div data-list>${library()}</div>`;
     else if(tab==="create")body=create();
     else body=Object.values(S.history).sort((a,b)=>b.at-a.at).slice(0,100).map(x=>`<article><small>${esc(x.action)}, ${esc(x.kind)}, ${esc(new Date(x.at).toLocaleString())}</small><p>${esc(x.text)}</p></article>`).join("")||"<p>No activity yet. Finish a turn to see it here.</p>";
-    root.innerHTML=`<style>.ocx{color:var(--ink,#352638)}.ocx button,.ocx input,.ocx select,.ocx textarea{font:inherit;min-height:44px;margin:3px;padding:8px 12px;border:1px solid var(--line,#e5d8df);border-radius:12px;background:var(--card,#fff);color:inherit}.ocx input,.ocx textarea,.ocx select{width:100%;box-sizing:border-box;margin:6px 0}.ocx [aria-pressed=true]{background:var(--plum,#70465f);color:var(--bg,#fff)}.ocx article{border:1px solid var(--line,#e5d8df);border-radius:16px;padding:12px;margin:8px 0;background:var(--card,#fff)}.ocx :focus-visible{outline:3px solid var(--plum,#70465f)}.ocx .tabs{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}.ocx .tabs button{border:0;background:none;border-radius:0;margin:0;color:inherit}.ocx .tabs [aria-pressed=true]{background:none;color:var(--plum);box-shadow:inset 0 -3px var(--plum)}.ocx .modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.ocx .modes button{margin:0;min-height:64px;text-align:left;border-radius:16px;font-weight:700}.ocx article p{font-size:1.2rem;line-height:1.5}.ocx h3{font:700 2rem 'Cormorant Garamond',Georgia,serif;margin:0;color:var(--plum)}.ocx header p{margin:2px 0 14px;opacity:.8}.ocx .lab{margin:14px 0 4px}
+    root.innerHTML=`<style>.ocx{color:var(--ink,#352638)}.ocx button,.ocx input,.ocx select,.ocx textarea{font:inherit;min-height:44px;margin:3px;padding:8px 12px;border:1px solid var(--line,#e5d8df);border-radius:12px;background:var(--card,#fff);color:inherit}.ocx input,.ocx textarea,.ocx select{width:100%;box-sizing:border-box;margin:6px 0}.ocx [aria-pressed=true]{background:var(--plum,#70465f);color:var(--bg,#fff)}.ocx article{border:1px solid var(--line,#e5d8df);border-radius:16px;padding:12px;margin:8px 0;background:var(--card,#fff)}.ocx :focus-visible{outline:3px solid var(--plum,#70465f)}.ocx .tabs{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}.ocx .tabs button{border:0;background:none;border-radius:0;margin:0;color:inherit}.ocx .tabs [aria-pressed=true]{background:none;color:var(--plum);box-shadow:inset 0 -3px var(--plum)}.ocx .modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.ocx .modes button{margin:0;min-height:64px;text-align:left;border-radius:16px;font-weight:700}.ocx article p{font-size:1.2rem;line-height:1.5}.ocx h3{font:700 2rem Fraunces,Georgia,serif;margin:0;color:var(--plum)}.ocx header p{margin:2px 0 14px;opacity:.8}.ocx .lab{margin:14px 0 4px}
 .ocx .heat{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.ocx .heat button{flex:none;border-radius:30px;margin:0}
 .ocx .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}.ocx .tile{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;text-align:left;margin:0;min-height:132px;padding:14px;border:0;border-radius:22px;color:#fff;background:linear-gradient(145deg,#c8234c,#7d0f38);box-shadow:0 8px 20px #7d0f3833}
-.ocx .tile b{font:700 1.3rem/1.1 'Cormorant Garamond',Georgia,serif}.ocx .tile span{font-size:.78rem;opacity:.9}.ocx svg{width:30px;height:30px;fill:none;stroke:#ffd98a;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;margin-bottom:auto}
+.ocx .tile b{font:700 1.3rem/1.1 Fraunces,Georgia,serif}.ocx .tile span{font-size:.78rem;opacity:.9}.ocx svg{width:30px;height:30px;fill:none;stroke:#ffd98a;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;margin-bottom:auto}
 .ocx .t0{grid-column:1/-1}.ocx .t1,.ocx .t6{background:linear-gradient(145deg,#d9546b,#a51d4e)}.ocx .t2,.ocx .t5{background:linear-gradient(145deg,#b8621b,#8a2f1d)}.ocx .t3,.ocx .t4{background:linear-gradient(145deg,#8e2a63,#5a1245)}
 .ocx .resume{width:100%;display:flex;justify-content:space-between;align-items:center;border:2px solid #d9a441;margin:0}
 .ocx .table{position:fixed;inset:0;z-index:60;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:calc(12px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));background:radial-gradient(circle at 50% 30%,#b01d4c,#5c0b2c);color:#fff6ea;text-align:center}
 .ocx .top{display:flex;justify-content:space-between;align-items:center}.ocx .top i{width:44px}.ocx .table button{background:#ffffff1a;border:1px solid #ffffff40;color:#fff6ea}
-.ocx .turn{margin:0;color:#ffd98a}.ocx .card{flex:1 0 240px;display:grid;place-items:center;padding:28px;border-radius:28px;background:#fffaf2;color:#3a0f22;border:2px solid #d9a441;box-shadow:inset 0 0 0 7px #fffaf2,inset 0 0 0 8px #d9a44188,0 20px 40px #0005}.ocx .card p{font:700 1.9rem/1.3 'Cormorant Garamond',Georgia,serif;margin:0}
+.ocx .turn{margin:0;color:#ffd98a}.ocx .card{flex:1 0 240px;display:grid;place-items:center;padding:28px;border-radius:28px;background:#fffaf2;color:#3a0f22;border:2px solid #d9a441;box-shadow:inset 0 0 0 7px #fffaf2,inset 0 0 0 8px #d9a44188,0 20px 40px #0005}.ocx .card p{font:700 1.9rem/1.3 Fraunces,Georgia,serif;margin:0}
 .ocx .table .main{display:block;width:100%;min-height:54px;margin:8px 0;border:0;border-radius:30px;background:#ffd98a;color:#3a0f22;font-weight:700}.ocx .table .pick [aria-pressed=true]{background:#fff6ea!important;color:#5c0b2c!important}
 .ocx blockquote{margin:6px 0;padding:10px;border-radius:14px;background:#ffffff1a;text-align:left}.ocx blockquote small{display:block;color:#ffd98a}
 body[data-p] #games.box{background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
-@media(prefers-reduced-motion:no-preference){.ocx .card.new{animation:deal .45s ease}@keyframes deal{from{transform:rotateY(70deg) scale(.92);opacity:0}}}</style><div class="ocx"><div class="tabs">${[["play","Play"],["library","Cards"],["create","Create"],["history","Memories"]].map(([v,t])=>btn("tab",t,v,v===tab)).join("")}</div>${tab==="library"?select("level",LV,level,"All heat levels"):""}${body}<p><small>Either of you can skip, pause or stop at any time.</small></p></div>`;
+@media(prefers-reduced-motion:no-preference){.ocx .card.new{animation:deal .45s ease}@keyframes deal{from{transform:rotateY(70deg) scale(.92);opacity:0}}}</style><div class="ocx"><div class="tabs">${[["play","Play"],["library","Cards"],["create","Create"],["history","Memories"]].map(([v,t])=>btn("tab",t,v,v===tab)).join("")}</div>${tab==="library"?select("level",LV,libLevel,"All levels"):""}${body}<p><small>Either of you can skip, pause or stop at any time.</small></p></div>`;
     deck();
   }
   let shown="";
@@ -183,8 +186,8 @@ body[data-p] #games.box{background:none!important;border:0!important;box-shadow:
     if(a==="tab"){tab=v;editing=null}
     else if(a==="mode"){mode=v;return g&&!g.over?deal(g.turn):render()}
     else if(a==="kind"){kind=v;return g&&!g.over?deal(g.turn):render()}
-    else if(a==="open"){mode=v;open=true;return g&&!g.over&&g.mode===v?render():deal(g&&!g.over?g.turn:0)}
-    else if(a==="resume"){mode=g.mode;open=true}
+    else if(a==="open"){mode=v;open=true;return g&&!g.over&&g.mode===v&&g.level===level?render():deal(g&&!g.over?g.turn:0)}
+    else if(a==="resume"){mode=g.mode;level=g.level||level;open=true}
     else if(a==="close")open=false;
     else if(a==="heat")level=v;
     else if(a==="skip"){log("skipped",g.text,g.mode);return deal(g.turn)}
@@ -199,7 +202,7 @@ body[data-p] #games.box{background:none!important;border:0!important;box-shadow:
     else if(a==="add"){const text=root.querySelector("[data-text]").value.trim();if(!text)return;const id=editing||"custom-"+uid();S.custom[id]={id,text,level:val("newlevel"),category:val("newcat"),kind:val("newkind"),at:Date.now()};editing=null;tab="library";return save()}
     render();
   };
-  root.onchange=e=>{const k=e.target.dataset.s;if(k==="level"){level=e.target.value;render()}else if(k==="cat"){cat=e.target.value;render()}};
+  root.onchange=e=>{const k=e.target.dataset.s;if(k==="level"){libLevel=e.target.value;render()}else if(k==="cat"){cat=e.target.value;render()}};
   root.oninput=e=>{if(e.target.matches("[data-q]")){q=e.target.value;root.querySelector("[data-list]").innerHTML=library()}};
   if(S.game&&SECRET.includes(S.game.mode)){mode=S.game.mode;covered=!shared&&Object.keys(S.game.answers).length===1}
   render();
