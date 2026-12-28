@@ -52,3 +52,37 @@ We get home and the door has barely closed.;Kiss right there;Make me wait;Carry 
 We have a whole night, no interruptions.;Act out a fantasy;Take turns leading;Try something new|I hand you a blindfold.;Put it on;Put it on me;Ask what I have planned`)
 };
 })();
+(function(){
+// second set: rows are Flirt, Romantic, Daring, Adventurous
+const add=(m,s)=>s.trim().split('\n').forEach((l,i)=>Levels[m][i+1].push(...l.split('|')));
+add("Would You Rather",`
+Send me a wink OR a cheeky riddle?|Steal my hoodie OR my heart again?|Flirt over text OR in my ear?|Be caught staring OR catch me?|A playful chase OR a pillow fight?|Compliment my smile OR my walk?
+Dance barefoot at home OR under the rain?|Hear why I chose you OR when I knew?|A surprise letter OR a surprise meal by candle?|Watch old photos OR make new ones?|Kiss goodnight twice OR good morning thrice?|Hold hands all evening OR lie on my chest?
+A slow kiss on the thighs OR the neck?|Undress me OR be undressed?|Whisper commands OR obey them?|A lap dance OR a full massage?|Tease over clothes OR under them?|Start on the sofa OR in the shower?
+Be blindfolded OR do the blindfolding?|One long round OR two quick ones?|Mirror in view OR lights out?|Describe your wish OR act it out?|Use your mouth OR only your hands to start?|Plan tonight in detail OR improvise everything?`);
+add("Never Have I Ever",`
+…bitten my lip hoping you noticed|…found an excuse to touch your arm|…flirted back before I meant to|…sent a selfie just to tempt you|…laughed to hide that you made me blush|…copied a flirty line from a film
+…kissed you in my head mid-conversation|…kept your scent on purpose|…felt my heart race at your voice|…wanted to propose a future out loud|…looked at you and forgotten my point|…saved a memory to tell our children
+…thought about you in the shower|…wanted your hands on me during a call|…chosen underwear with you in mind|…started something just before you had to leave|…got weak from a kiss on my neck|…wanted you somewhere we could not
+…wanted to be tied loosely and teased|…imagined us in front of a mirror|…wished you would take charge at once|…wanted to hear you describe what you like|…thought about a massage turning into more|…wanted to try ice or honey together`);
+add("Finish the Sentence",`
+The look I give when I want attention means…|You should be warned that I…|The easiest way to make me giggle is…|If I wink at you, it means…|I secretly show off when…|Your most distracting feature is…
+The night I would frame forever is…|Loving you feels like…|When you hold my face I…|The quiet thing that says you love me is…|I want our old age to include…|I still get butterflies when…
+The moment I want you most is…|A kiss there makes me…|Undressing you, I would start with…|When you breathe in my ear I…|The thing I want slower is…|I would like to hear you say…
+The thing I have been too shy to request is…|If you took full control I would…|My boldest daydream about you starts with…|The place in our home we should not ignore is…|What I want to try with a blindfold is…|The word that means “more” for me is…`);
+add("Guess My Answer",`
+The emoji I use when I am flirting|What you wear that makes me stare|My go-to move for attention|The compliment I pretend not to love|Where I sit when I want to be close|What I find cutest when you are annoyed
+The promise I most want from you|Our moment I would relive|The flower or gift that would melt me|What makes me feel most loved by you|The way I want to be woken on my birthday|Where I imagine our quiet future
+The kind of touch I miss most|What I want you to take off first|The room I would pick tonight|What makes me lose focus fastest|Fast or slow for me tonight|The part of your body I love most
+Who I want in control tonight|The prop I would be willing to try|The position I feel closest in|What I want you to say in the moment|The fantasy I would try this month|How I like things to end`);
+add("Spin the Wheel",`
+Do your flirtiest walk past them|Say their name three seductive ways|Steal a kiss in an unexpected place|Feed them something with a wink|Give a ten-second lap visit|Draw a heart on them with a finger
+Kiss every fingertip|Tell them your favourite memory with eyes closed|Rest your foreheads together for a minute|Sway together with no music|Write “mine” on their palm|Name a dream you want with them
+Unbutton one button with your teeth or lips|Kiss from shoulder to ear|Straddle their lap and hold eye contact|Run your nails lightly down their back|Whisper what you are wearing underneath|Kiss their inner wrist, then thigh
+Let them blindfold you for two minutes|Give a kiss wherever they point|Take turns removing one item each|Follow one bold request you both accept|Massage with oil for two minutes|Show what you like by guiding their hand`);
+add("Real Life",`
+I change my clothes and ask your opinion.;Praise me dramatically;Help me change again;Say nothing and stare|We are stuck waiting somewhere boring.;Flirt like strangers;Play footsie;Whisper guesses|You find my flirty note in your bag.;Reply in kind;Call me at once;Make me wait
+You see me asleep after a long day.;Cover me gently;Kiss my forehead;Lie close|We revisit where we first met.;Tell the story;Recreate the moment;Ask what we would change|I say I have felt distant lately.;Hold me first;Ask what I need;Plan a day for us
+I pull you onto my lap while you work.;Close the laptop;Give me five minutes;Make me earn it|I send “come home quickly”.;Ask why in detail;Arrive with a plan;Tease me by delaying|We wake early with time to spare.;Start slowly;Shower together;Stay under the sheets
+I suggest you be in charge tonight.;Accept with rules;Swap halfway;Let me lead instead|I bring warm oil to the bed.;Massage first;Skip ahead;Ask what I want|We try something new and one of us giggles.;Laugh then continue;Change the plan;Cuddle and talk`);
+})();
