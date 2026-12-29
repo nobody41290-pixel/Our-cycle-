@@ -251,10 +251,24 @@ const NEEDS=['A hug','Cuddles','Space','Food','Chocolate','Water','Pain relief',
 const HOT={'💋 Warm up':['I want intimacy','Make out with me','Tease me','Sensual massage','Shower with me','Strip for me'],'🔥 Sex':['I want sex','A quickie','Take it slow','Go rough','Vaginal','Anal'],'👅 Oral':{her:['Come eat my pussy','Come eat my ass','Let me suck your dick','Come get your dick sucked'],him:['Come suck my dick','Come eat my ass','Let me eat your pussy','Let me eat your ass','Come get your pussy eaten','Come get your ass eaten']},'⛓️ Play':['Take control','Let me take control','Tie me up','Blindfold me','Role play','Try something new']};
 let urgent=false;const naughtyOn=()=>get('oc-naughty')==='1';
 const save=()=>{put('oc-us',us);queueSave();render()};
-let justSent=null;const tap=(x,n)=>{const on=justSent?.x===x;return el('button',on?'✓ '+x:x,()=>ask(x,n),on?'sent':'')};
-function ask(x,n){x=x.trim();if(!x)return;us.reqs=[...(us.reqs||[]),{id:Date.now(),x,n,a:urgent}].slice(-500);urgent=false;us.ping=1;justSent={x,t:Date.now()};save();navigator.vibrate?.(n?[40,60,90]:40);
- $('toast').textContent=spaceId?(n?'Sending 😈':'Sending 💌'):'Saved. Pair your phones to send it.';$('toast').hidden=false;setTimeout(()=>$('toast').hidden=true,2200);
- setTimeout(()=>{const c=$(n?'hotmine':'mine').firstElementChild;if(c){c.classList.add('fly');c.scrollIntoView?.({behavior:'smooth',block:'center'})}},250);setTimeout(()=>{justSent=null;renderNeeds()},1600)}
+let justSent=null,selectedNeed='',selectedHot='';
+const tap=(x,n)=>{
+ const selected=n?selectedHot:selectedNeed,on=selected===x;
+ return el('button',on?'✓ '+x:x,()=>{
+  if(n){selectedHot=selectedHot===x?'':x;$('hottext').value=selectedHot}
+  else{selectedNeed=selectedNeed===x?'':x;$('needtext').value=selectedNeed}
+  renderNeeds();
+ },on?'on':'');
+};
+function ask(x,n){
+ x=String(x||'').trim();if(!x)return;
+ us.reqs=[...(us.reqs||[]),{id:Date.now(),x,n:!!n,a:urgent}].slice(-500);
+ urgent=false;us.ping=1;justSent={x,t:Date.now()};save();navigator.vibrate?.(n?[40,60,90]:40);
+ $('toast').textContent=spaceId?(n?'Sending 😈':'Sending 💌'):'Saved on this phone. Pair your phones to share it.';
+ $('toast').hidden=false;setTimeout(()=>$('toast').hidden=true,2200);
+ setTimeout(()=>{const c=$(n?'hotmine':'mine').firstElementChild;if(c){c.classList.add('fly');c.scrollIntoView?.({behavior:'smooth',block:'center'})}},250);
+ setTimeout(()=>{justSent=null;renderNeeds()},1600);
+}
 function el(tag,text,fn,cls){const e=document.createElement(tag);e.textContent=text;if(fn)e.onclick=fn;if(cls)e.className=cls;return e}
 // A request counts only when the person who asked confirms it.
 const all=()=>[...(us.reqs||[]).map(r=>({...r,by:me(),res:us.pRes?.[r.id],ok:us.got?.[r.id]})),...(us.pReqs||[]).map(r=>({...r,by:other(),res:us.res?.[r.id],ok:us.pGot?.[r.id]}))].sort((a,b)=>b.id-a.id);
@@ -285,8 +299,24 @@ function renderScore(a){const names={her:'Her',him:'Him'},st=w=>({asked:a.filter
  const top={};a.filter(r=>r.ok).forEach(r=>{if(!r.n||naughtyOn())top[r.x]=(top[r.x]||0)+1});const fav=Object.entries(top).sort((x,y)=>y[1]-x[1])[0];
  $('score').replaceChildren(el('h2','Scoreboard 🏆'),g,el('p','Most fulfilled: '+lead('did')),el('p','Most requests: '+lead('asked')),el('p','Favourite: '+(fav?`${fav[0]} (${fav[1]})`:'none yet')))}
 function ping(){const seen=+get('oc-seen')||0,neu=(us.pReqs||[]).filter(r=>r.id>seen&&!r.off);if(!neu.length)return;put('oc-seen',String(Math.max(...neu.map(r=>r.id))));$('toast').textContent='🔴 You have a new request';$('toast').hidden=false;setTimeout(()=>$('toast').hidden=true,5000);navigator.vibrate?.([200,100,200])}
-$('dice').onclick=()=>{const b=[...$('naughty').querySelectorAll('button')],p=b[Math.random()*b.length|0];if(confirm('Send “'+p.textContent+'”?'))p.click()};
-for(const [i,b,n] of [['needtext','needsend',false],['hottext','hotsend',true]]){const go=()=>{ask($(i).value,n);$(i).value=''};$(b).onclick=go;$(i).onkeydown=e=>{if(e.key==='Enter')go()}}
+$('dice').onclick=()=>{
+ const b=[...$('naughty').querySelectorAll('button')];
+ if(!b.length)return;
+ b[Math.random()*b.length|0].click();
+ $('hottext').focus();
+};
+for(const [i,b,n] of [['needtext','needsend',false],['hottext','hotsend',true]]){
+ const go=()=>{
+  const value=$(i).value.trim();
+  if(!value)return;
+  ask(value,n);
+  $(i).value='';
+  if(n)selectedHot='';else selectedNeed='';
+  renderNeeds();
+ };
+ $(b).onclick=go;
+ $(i).onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};
+}
 const dark=matchMedia('(prefers-color-scheme: dark)'),paintMode=()=>document.body.classList.toggle('night',get('oc-night')?get('oc-night')==='1':dark.matches);$('night').onclick=()=>{put('oc-night',document.body.classList.contains('night')?'0':'1');paintMode()};dark.addEventListener('change',paintMode);document.body.classList.toggle('night',get('oc-night')?get('oc-night')==='1':dark.matches);
 $('naughtybtn').onclick=()=>{put('oc-naughty',naughtyOn()?'0':'1');render()};
 function renderToggles(id,obj,key){$(id).innerHTML=Object.keys(obj).map(k=>`<button class="${obj[k]?'on':''}" aria-pressed="${!!obj[k]}">${k}</button>`).join('');[...$(id).children].forEach(b=>b.onclick=()=>{obj[b.textContent]=obj[b.textContent]?0:1;put(key,obj);if(key==='oc-sh')sharing=obj;else alerts=obj;queueSave();render()})}
@@ -320,7 +350,7 @@ function applyVault(remote){takeGames(remote.games);const o=other();if(!remote.h
 async function encryptPayload(obj){if(!cryptoKey)throw Error('Encryption key is not available on this phone.');const nonce=rand(12),plain=new TextEncoder().encode(JSON.stringify(obj)),cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv:nonce},cryptoKey,plain);return{ciphertext:b64(new Uint8Array(cipher)),nonce:b64(nonce)}}
 async function decryptPayload(row){const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(row.nonce)},cryptoKey,unb64(row.ciphertext));return JSON.parse(new TextDecoder().decode(plain))}
 async function fetchVault(){const {data,error}=await supabase.from('cycle_vault').select('ciphertext,nonce,updated_at').eq('space_id',spaceId).maybeSingle();if(error)throw error;return data}
-async function saveAll(){if(!remoteReady||syncBusy||!spaceId||!cryptoKey){queued=true;return}syncBusy=true;queued=false;try{let done=false;for(let n=0;n<5&&!done;n++){const row=await fetchVault(),remote=row?await decryptPayload(row):{};applyVault(remote);const enc=await encryptPayload(compose(remote));const {data,error}=await supabase.rpc('save_cycle_vault',{p_space_id:spaceId,p_ciphertext:enc.ciphertext,p_nonce:enc.nonce,p_expected_updated_at:row?.updated_at??null});if(error)throw error;if(data){updatedAt=data;done=true;live?.send({type:'broadcast',event:'saved',payload:{}})}}if(!done)throw Error('Could not save. Please try again.');if(us.ping){const {error}=await supabase.functions.invoke('push',{body:{action:'notify',space_id:spaceId}});if(!error){delete us.ping;put('oc-us',us)}}render();$('sync').textContent='Connected · encrypted sync active';$('syncdetail').textContent='Last saved '+new Date(updatedAt).toLocaleString()}catch(e){console.error(e);$('sync').textContent='Sync needs attention';$('syncdetail').textContent=e.message||'Your entries remain on this phone.'}finally{syncBusy=false;if(queued){queued=false;setTimeout(saveAll,250)}}}
+async function saveAll(){if(!remoteReady||syncBusy||!spaceId||!cryptoKey){queued=true;return}syncBusy=true;queued=false;try{let done=false;for(let n=0;n<5&&!done;n++){const row=await fetchVault(),remote=row?await decryptPayload(row):{};applyVault(remote);const enc=await encryptPayload(compose(remote));const {data,error}=await supabase.rpc('save_cycle_vault',{p_space_id:spaceId,p_ciphertext:enc.ciphertext,p_nonce:enc.nonce,p_expected_updated_at:row?.updated_at??null});if(error)throw error;if(data){updatedAt=data;done=true;live?.send({type:'broadcast',event:'saved',payload:{}})}}if(!done)throw Error('Could not save. Please try again.');if(us.ping){const {error}=await supabase.functions.invoke('Push-',{body:{action:'notify',space_id:spaceId}});if(!error){delete us.ping;put('oc-us',us)}}render();$('sync').textContent='Connected · encrypted sync active';$('syncdetail').textContent='Last saved '+new Date(updatedAt).toLocaleString()}catch(e){console.error(e);$('sync').textContent='Sync needs attention';$('syncdetail').textContent=e.message||'Your entries remain on this phone.'}finally{syncBusy=false;if(queued){queued=false;setTimeout(saveAll,250)}}}
 function queueSave(){if(!spaceId||!remoteReady)return;clearTimeout(window.__ocSaveTimer);window.__ocSaveTimer=setTimeout(saveAll,500)}
 async function ensureAuth(){await client();const {data:{session},error}=await supabase.auth.getSession();if(error)throw error;if(session?.user){const {data:u,error:ue}=await supabase.auth.getUser();if(u?.user){authUser=u.user;return authUser}if(ue&&![401,403].includes(ue.status))throw ue;await supabase.auth.signOut({scope:'local'})}const {data,error:e}=await supabase.auth.signInAnonymously();if(e)throw e;authUser=data.user;return authUser}
 async function createSpace(){const id=crypto.randomUUID();const {error}=await supabase.from('cycle_spaces').insert({id,created_by:authUser.id});if(error)throw error;spaceId=id;put('oc-space-id',spaceId);return spaceId}
@@ -337,7 +367,28 @@ $('conn').onclick=async()=>{const b=$('conn');b.disabled=true;try{if(spaceId)thr
 $('stop').onclick=async()=>{if(!confirm('Disconnect this phone from partner sync? Your local records will stay on this phone.'))return;try{(await (await navigator.serviceWorker?.getRegistration())?.pushManager.getSubscription())?.unsubscribe()}catch{}remoteReady=false;if(pollHandle){clearInterval(pollHandle);pollHandle=null}try{await supabase.auth.signOut({scope:'local'})}catch(e){console.warn(e)}put('oc-us',us);spaceId=null;cryptoKey=null;keyBytes=null;updatedAt=null;['oc-space-id','oc-space-key'].forEach(k=>localStorage.removeItem(k));$('sync').textContent='Disconnected. Local records remain on this phone.';$('syncdetail').textContent='';render()};
 // Existing data remains local until the first pairing; on first pairing it is encrypted before upload.
 const PUSH_KEY='BBT_q_x452eiwFWbDkfFmLGLhqmm9h5yA0AkkHakgr-mV0cGSGQzR4t-By2KXcoTQKfXxvgid1AH2BG0LT0mWGg';
-$('pushbtn').onclick=async()=>{const say=t=>$('pushmsg').textContent=t;try{if(!('PushManager'in window))return say('Not available here. On iPhone, open the app from the home screen.');if(await Notification.requestPermission()!=='granted')return say('Notifications are blocked. Allow them in your phone settings.');if(!spaceId)return say('Pair your phones first.');await ensureAuth();const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:from64url(PUSH_KEY)});const {error}=await supabase.functions.invoke('push',{body:{action:'subscribe',space_id:spaceId,sub:sub.toJSON()}});if(error)throw error;say('Notifications are on for this phone.')}catch(e){console.error(e);say('Could not turn on: '+e.message)}};
+$('pushbtn').onclick=async()=>{
+ const b=$('pushbtn'),say=t=>$('pushmsg').textContent=t;
+ if(b.disabled)return;
+ b.disabled=true;say('Setting up notifications…');
+ try{
+  if(!('serviceWorker'in navigator)||!('PushManager'in window))return say('Push notifications are not supported here. On iPhone, install the app on your home screen and open it there.');
+  if(!('Notification'in window))return say('This browser does not support notifications.');
+  if(!spaceId)return say('Pair your phones first.');
+  const permission=await Notification.requestPermission();
+  if(permission!=='granted')return say('Notifications are blocked. Allow them in your phone settings.');
+  await ensureAuth();
+  const reg=await navigator.serviceWorker.ready;
+  if(!reg?.pushManager)throw Error('The app service worker is not ready. Refresh the app and try again.');
+  const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:from64url(PUSH_KEY)});
+  const {error}=await supabase.functions.invoke('Push-',{body:{action:'subscribe',space_id:spaceId,sub:sub.toJSON()}});
+  if(error)throw error;
+  say('Notifications are on for this phone.');
+ }catch(e){
+  console.error('Push notification setup failed:',e);
+  say('Could not turn on: '+(e?.message||'Please try again.'));
+ }finally{b.disabled=false}
+};
 const GUIDE=[['Welcome 🌹','This is our space. A quick tour, then it’s yours.'],['Today','Tap your flow to log it. The coloured label shows pregnancy risk. No day is guaranteed safe.'],['Calendar','Tap any day to add period, mood, symptoms or sex.'],['After dark 😈','Off until you turn it on in Settings. Say yes, later or no, whenever you like.'],['You choose what’s shared','Settings has a switch for each kind of information. You can turn it off or disconnect at any time.'],['Last step','Add the app to your home screen, pair the phones, then turn on notifications in Settings.']];
 function guide(n=0){const d=$('guide'),[h,t]=GUIDE[n],end=n===GUIDE.length-1;d.replaceChildren(el('h2',h),el('p',t),el('p',(n+1)+' of '+GUIDE.length,null,'m'),el('button',end?'Start':'Next',()=>{if(end){put('oc-guide','1');d.close()}else guide(n+1)},'on'),el('button','Skip',()=>{put('oc-guide','1');d.close()}));if(!d.open)d.showModal()}
 $('guidebtn').onclick=()=>guide();$('welcome').addEventListener?.('click',()=>{if(role()&&!get('oc-guide'))guide()});
