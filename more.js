@@ -23,10 +23,34 @@ function feed(el,c){
   if(d.cal){const x=get(d.cal),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//us//EN\r\nBEGIN:VEVENT\r\nUID:${d.cal}\r\nDTSTAMP:${day().replace(/-/g,'')}T000000Z\r\nDTSTART:${x.date.replace(/-/g,'')}T090000\r\nSUMMARY:A reminder for us\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Reminder\r\nTRIGGER:PT0S\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR`],{type:'text/calendar'}));a.download='reminder.ics';a.click()}};
 }
 function pulse(el,c,tip){
- const s=c.state,has=d=>s.daily?.[d+'|0']&&s.daily?.[d+'|1'];let n=0,t=Date.now();if(!has(day(t)))t-=864e5;while(has(day(t))){n++;t-=864e5}
- const other=Object.values(s.items||{}).map(x=>x.v).filter(x=>x.type==='mood'&&x.by!==c.who&&x.day===day())[0];
- el.innerHTML=`<h2>Us today</h2><p>${n?'🔥 '+n+'-day question streak':'Answer the question together to start a streak.'}</p>${other?`<p>Partner feels <b>${esc(other.text)}</b></p>`:''}${tip?`<p class="m">${esc(tip)}</p>`:''}<p>${['Great','Okay','Tired','Low','Miss you'].map(m=>`<button data-m="${m}">${m}</button>`).join('')}</p><button class="on" data-poke>Thinking of you 💗</button>`;
- el.onclick=e=>{const b=e.target.closest('button');if(!b)return;const mood=b.dataset.m;c.save('items','mood-'+c.who,{type:'mood',by:c.who,day:day(),text:mood||'close to you (thinking of you)'},true);b.textContent='Sent'};
+ const s=c.state||{},today=day(),has=d=>s.daily?.[d+'|0']&&s.daily?.[d+'|1'];
+ let n=0,t=Date.now();if(!has(day(t)))t-=864e5;while(has(day(t))){n++;t-=864e5}
+ const entries=Object.values(s.items||{}).map(x=>x?.v).filter(x=>x&&x.type==='mood');
+ const own=entries.find(x=>x.by===c.who&&x.day===today);
+ const other=entries.find(x=>x.by!==c.who&&x.day===today);
+ const moods=['Great','Okay','Tired','Low','Miss you'];
+ const selected=own?.text||'';
+ el.innerHTML=`<h2>Us today</h2><p>${n?'🔥 '+n+'-day question streak':'Answer the question together to start a streak.'}</p>${own?`<p class="m">You checked in: <b>${esc(own.text)}</b></p>`:''}${other?`<p>Partner feels <b>${esc(other.text)}</b></p>`:''}${tip?`<p class="m">${esc(tip)}</p>`:''}<div class="mood-actions" role="group" aria-label="Your mood today">${moods.map(m=>`<button type="button" data-m="${m}" aria-pressed="${selected===m}" class="${selected===m?'on':''}">${m}</button>`).join('')}</div><button type="button" class="on" data-poke aria-pressed="${selected==='close to you (thinking of you)'}">Thinking of you 💗</button>`;
+ if(el.dataset.pulseBound!=='1'){
+  el.dataset.pulseBound='1';
+  el.addEventListener('click',e=>{
+   const b=e.target.closest('button[data-m],button[data-poke]');
+   if(!b||!el.contains(b)||b.disabled)return;
+   const mood=b.dataset.m,value=mood||'close to you (thinking of you)';
+   const buttons=[...el.querySelectorAll('button[data-m],button[data-poke]')];
+   buttons.forEach(x=>{x.disabled=true;x.classList.remove('on');x.setAttribute('aria-pressed','false')});
+   b.classList.add('on');b.setAttribute('aria-pressed','true');b.textContent='Saving…';
+   try{
+    c.save('items','mood-'+c.who,{type:'mood',by:c.who,day:today,text:value},true);
+    if(b.isConnected)b.textContent='Saved ✓';
+   }catch(err){
+    buttons.forEach(x=>{x.disabled=false});
+    b.classList.remove('on');b.setAttribute('aria-pressed','false');
+    b.textContent=mood||'Thinking of you 💗';
+    console.error('Could not save today mood:',err);
+   }
+  });
+ }
 }
 function privacy(el){
  if(el.dataset.on)return;el.dataset.on=1;

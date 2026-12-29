@@ -1,0 +1,24 @@
+YOU & I — STATIC QA REPORT
+
+PASS
+- index.html inline JavaScript: 5/5 syntax checks
+- more.js syntax check
+- sw.js syntax check
+- CSS parser: no top-level or declaration errors
+- Duplicate HTML IDs: none
+- New CSS link in index.html: present
+- New CSS precache entry in sw.js: present
+- Existing Supabase notification invocation `Push-`: preserved
+- Existing service-worker push and notification-click listeners: preserved
+- Date arithmetic: Dec 17 start => Day 13 on Dec 29; Dec 20 start => Day 10
+
+NOT VERIFIED
+- Actual phone touch testing
+- Live partner sync
+- Push delivery on Android/iPhone
+- Browser visual rendering and layout at all screen sizes
+
+The app's period day count is based on the first logged full-flow day (not a
+spotting-only day). The revised lower-fertility classification is withheld
+until six valid cycle-length intervals are available. Calendar estimates
+cannot confirm ovulation or guarantee pregnancy prevention.

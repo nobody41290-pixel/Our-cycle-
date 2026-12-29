@@ -1,0 +1,182 @@
+/* You & I — warm editorial night theme and After Dark refinement.
+   Loaded after you-and-i-redesign.css. No app data or behaviour is changed. */
+:root{
+ --ui-radius-card:25px;
+ --ui-night-bg:#252522;
+ --ui-night-card:#302f2b;
+ --ui-night-raised:#3a3934;
+ --ui-night-line:#4a4841;
+ --ui-night-ink:#f2eee5;
+ --ui-night-muted:#c4beb2;
+}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid color-mix(in srgb,var(--ui-tab,#c98a72) 65%,white)!important;outline-offset:3px!important}
+
+/* Light mode stays recognisably You & I: blush/cream foundation, tab-specific accents. */
+body[data-p=today]{--ui-tab:#c96f8d;--ui-soft:#f8e7ed;--ui-deep:#713b50;--ui-glow:#e8b7c5}
+body[data-p=cal]{--ui-tab:#77977e;--ui-soft:#eaf0e8;--ui-deep:#405d47;--ui-glow:#c0d0bb}
+body[data-p=play]{--ui-tab:#b18a5c;--ui-soft:#f4ecdf;--ui-deep:#725633;--ui-glow:#dfc49d}
+body[data-p=hot]{--ui-tab:#bb705d;--ui-soft:#f7e9e3;--ui-deep:#744337;--ui-glow:#e5b6a6}
+body[data-p=us]{--ui-tab:#7d9cac;--ui-soft:#eaf0f3;--ui-deep:#405d6d;--ui-glow:#bdced8}
+body[data-p=set]{--ui-tab:#7e8fa5;--ui-soft:#e9edf2;--ui-deep:#43546a;--ui-glow:#bdc8d6}
+
+/* The night appearance is warm charcoal and mineral neutrals — no plum, rose wash or teal. */
+body.night[data-p]{
+ --bg:var(--ui-night-bg)!important;
+ --card:var(--ui-night-card)!important;
+ --ink:var(--ui-night-ink)!important;
+ --mute:var(--ui-night-muted)!important;
+ --line:var(--ui-night-line)!important;
+ color:var(--ui-night-ink)!important;
+ background:
+  radial-gradient(ellipse at 92% -5%,rgba(207,169,119,.14),transparent 43%),
+  radial-gradient(ellipse at 4% 70%,rgba(147,143,124,.08),transparent 38%),
+  var(--ui-night-bg)!important;
+}
+body.night[data-p=today]{--ui-tab:#e3a18e;--ui-soft:#493a34;--ui-deep:#f2d8ca;--ui-glow:#a66f5d}
+body.night[data-p=cal]{--ui-tab:#b4c69f;--ui-soft:#394438;--ui-deep:#e0ead6;--ui-glow:#74896b}
+body.night[data-p=play]{--ui-tab:#e2bd83;--ui-soft:#4a4032;--ui-deep:#f2dfbd;--ui-glow:#a88756}
+body.night[data-p=hot]{--ui-tab:#d8a078;--ui-soft:#493a31;--ui-deep:#f0d8c5;--ui-glow:#9c6c4e}
+body.night[data-p=us]{--ui-tab:#a9c1cf;--ui-soft:#38444a;--ui-deep:#dce9ef;--ui-glow:#688394}
+body.night[data-p=set]{--ui-tab:#aeb9c8;--ui-soft:#3b424b;--ui-deep:#e0e7f0;--ui-glow:#718092}
+
+body.night[data-p] .box{
+ background:var(--ui-night-card)!important;color:var(--ui-night-ink)!important;
+ border:1px solid var(--ui-night-line)!important;
+ box-shadow:0 14px 34px rgba(0,0,0,.23)!important;
+}
+body.night[data-p] .box h2,body.night[data-p] .box h3,
+body.night[data-p] section::before,body.night[data-p] #month{color:var(--ui-night-ink)!important}
+body.night[data-p] p,body.night[data-p] label,body.night[data-p] .m,
+body.night[data-p] .status,body.night[data-p] .tiny{color:var(--ui-night-muted)!important}
+body.night[data-p] button,body.night[data-p] input,
+body.night[data-p] textarea,body.night[data-p] select{
+ background:var(--ui-night-raised)!important;color:var(--ui-night-ink)!important;
+ border-color:var(--ui-night-line)!important;
+}
+body.night[data-p] button.on:not(nav button),
+body.night[data-p] .ocx [aria-pressed=true]:not(nav button){
+ background:var(--ui-tab)!important;color:#292722!important;border-color:var(--ui-tab)!important;
+}
+body.night[data-p] .risk{background:var(--ui-soft)!important;color:var(--ui-deep)!important;border-color:var(--ui-night-line)!important}
+body.night[data-p] #ring{background:var(--ui-night-card)!important}
+body.night[data-p] #cal button.d{background:var(--ui-night-raised)!important;color:var(--ui-night-ink)!important}
+body.night[data-p] #cal button.d.p{background:color-mix(in srgb,var(--ui-tab) 30%,var(--ui-night-card))!important;color:var(--ui-night-ink)!important}
+body.night[data-p] .score>div{background:var(--ui-soft)!important;border-color:var(--ui-night-line)!important}
+body.night[data-p] .score b{color:var(--ui-deep)!important}
+body.night[data-p] table{background:var(--ui-night-card)!important;color:var(--ui-night-ink)!important;border-color:var(--ui-night-line)!important}
+body.night[data-p] th{background:var(--ui-soft)!important;color:var(--ui-deep)!important}
+body.night[data-p] td,body.night[data-p] details{border-color:var(--ui-night-line)!important}
+body.night[data-p] dialog{background:var(--ui-night-card)!important;color:var(--ui-night-ink)!important;border-color:var(--ui-night-line)!important}
+
+/* Floating navigation: distinct accent per active destination, readable in both themes. */
+body[data-p] nav{z-index:80!important}
+body.night[data-p] nav{
+ background:rgba(48,47,43,.96)!important;border:1px solid #5a574e!important;
+ box-shadow:0 16px 42px rgba(0,0,0,.42)!important;
+}
+body.night[data-p] nav button{color:#bcb6aa!important}
+body.night[data-p] nav button.on{color:var(--ui-tab)!important}
+body.night[data-p] nav button.on svg{background:var(--ui-soft)!important;stroke:var(--ui-tab)!important}
+
+/* After Dark: less clutter, visible five-level selector, consistent game-card hierarchy. */
+body[data-p=hot] #games{margin-top:8px!important}
+body[data-p=hot] .ocx{min-width:0}
+body[data-p=hot] .ocx .tabs{
+ display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+ gap:4px!important;padding:4px!important;margin:0 0 17px!important;
+ border:1px solid color-mix(in srgb,var(--ui-tab) 20%,transparent)!important;
+ border-radius:19px!important;background:color-mix(in srgb,var(--ui-soft) 72%,transparent)!important;
+}
+body[data-p=hot] .ocx .tabs button{
+ min-width:0!important;min-height:43px!important;margin:0!important;padding:7px 2px!important;
+ border:0!important;border-radius:14px!important;background:transparent!important;
+ color:var(--ui-deep)!important;font-size:.82rem!important;font-weight:650!important;
+}
+body[data-p=hot] .ocx .tabs button[aria-pressed=true]{
+ background:var(--ui-tab)!important;color:white!important;box-shadow:0 4px 12px color-mix(in srgb,var(--ui-tab) 25%,transparent)!important;
+}
+body[data-p=hot] .ocx header h3{
+ margin:0!important;color:var(--ui-deep)!important;font:600 clamp(1.65rem,7vw,2.1rem)/1.08 Fraunces,Georgia,serif!important;
+}
+body[data-p=hot] .ocx header p{margin:6px 0 14px!important;color:inherit!important;opacity:.75}
+body[data-p=hot] .ocx .resume{
+ min-height:54px!important;margin:4px 0 12px!important;padding:10px 15px!important;
+ border:1px solid var(--ui-glow)!important;border-radius:18px!important;
+ background:var(--ui-soft)!important;color:var(--ui-deep)!important;
+}
+body[data-p=hot] .ocx .lab{margin:14px 0 8px!important;font-size:.9rem!important;color:inherit!important}
+body[data-p=hot] .ocx .heat{
+ display:flex!important;flex-wrap:wrap!important;overflow:visible!important;
+ gap:7px!important;padding:0!important;margin:0 0 15px!important;
+}
+body[data-p=hot] .ocx .heat button{
+ flex:1 1 calc(33.333% - 7px)!important;min-width:0!important;min-height:43px!important;
+ margin:0!important;padding:8px 10px!important;border-radius:15px!important;
+ white-space:normal!important;line-height:1.15!important;font-size:.83rem!important;
+ background:var(--ui-soft)!important;color:var(--ui-deep)!important;
+ border:1px solid color-mix(in srgb,var(--ui-tab) 24%,transparent)!important;
+}
+body[data-p=hot] .ocx .heat button[aria-pressed=true]{
+ background:var(--ui-tab)!important;color:white!important;border-color:var(--ui-tab)!important;
+}
+body[data-p=hot] .ocx .tiles{
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ gap:10px!important;margin:12px 0 8px!important;
+}
+body[data-p=hot] .ocx .tile{
+ min-width:0!important;min-height:124px!important;margin:0!important;padding:14px!important;
+ border:1px solid rgba(255,255,255,.12)!important;border-radius:21px!important;
+ box-shadow:0 8px 20px rgba(0,0,0,.08)!important;
+ display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+ justify-content:flex-end!important;text-align:left!important;gap:5px!important;
+}
+body[data-p=hot] .ocx .tile svg{width:27px!important;height:27px!important;margin-bottom:auto!important;stroke:#f7e8cb!important}
+body[data-p=hot] .ocx .tile b{font-size:1.12rem!important;line-height:1.12!important}
+body[data-p=hot] .ocx .tile span{font-size:.75rem!important;line-height:1.3!important}
+body[data-p=hot] .ocx .t0{grid-column:1/-1!important;min-height:112px!important}
+body[data-p=hot] .ocx .t0{background:linear-gradient(135deg,#8d6049,#59483a)!important}
+body[data-p=hot] .ocx .t1{background:linear-gradient(135deg,#6f8063,#435646)!important}
+body[data-p=hot] .ocx .t2{background:linear-gradient(135deg,#9a7650,#66513b)!important}
+body[data-p=hot] .ocx .t3{background:linear-gradient(135deg,#637e8b,#405866)!important}
+body[data-p=hot] .ocx .t4{background:linear-gradient(135deg,#9a6a4c,#674839)!important}
+body[data-p=hot] .ocx .t5{background:linear-gradient(135deg,#7b8160,#4e5843)!important}
+body[data-p=hot] .ocx .t6{background:linear-gradient(135deg,#7e7060,#554b42)!important}
+body[data-p=hot] .ocx .t7{background:linear-gradient(135deg,#8b755a,#5d4c3b)!important}
+body[data-p=hot] .ocx .t8{background:linear-gradient(135deg,#667b7b,#405656)!important}
+body[data-p=hot] .ocx .table{
+ background:
+  radial-gradient(ellipse at 50% 10%,rgba(210,173,121,.22),transparent 45%),
+  linear-gradient(155deg,#2b2a26,#1e1e1b)!important;
+ color:#f2eee5!important;
+}
+body[data-p=hot] .ocx .table .card{
+ background:#f4eee3!important;color:#332d26!important;border:1px solid #c9a879!important;
+ box-shadow:inset 0 0 0 6px #f4eee3,inset 0 0 0 7px #c9a87988,0 20px 40px #0005!important;
+}
+body[data-p=hot] .ocx .table .main{background:#d8b47d!important;color:#2b261f!important}
+body[data-p=hot] .ocx .table .turn,body[data-p=hot] .ocx blockquote small{color:#e2bd84!important}
+body[data-p=hot] .ocx .table button{background:#45423b!important;color:#f2eee5!important;border-color:#666156!important}
+body[data-p=hot] .ocx .table .pick [aria-pressed=true]{background:#e2bd84!important;color:#29251f!important}
+body[data-p=hot] .ocx article{background:var(--ui-soft)!important;color:var(--ui-deep)!important;border-color:color-mix(in srgb,var(--ui-tab) 24%,transparent)!important}
+
+/* The Today mood card is genuinely tappable and gets visible feedback. */
+#pulse{position:relative!important;z-index:5!important;isolation:isolate;overflow:visible!important}
+#pulse::before,#pulse::after{pointer-events:none!important}
+#pulse .mood-actions{display:flex!important;flex-wrap:wrap!important;gap:8px!important;position:relative!important;z-index:6!important}
+#pulse button[data-m],#pulse button[data-poke]{
+ position:relative!important;z-index:7!important;pointer-events:auto!important;
+ touch-action:manipulation!important;min-height:48px!important;cursor:pointer!important;
+}
+#pulse button:disabled{opacity:.75!important}
+body.night[data-p=today] #pulse{background:var(--ui-night-card)!important}
+
+/* Responsive and accessible behaviour. */
+@media(max-width:390px){
+ body[data-p=hot] .ocx .tile{min-height:116px!important;padding:12px!important}
+ body[data-p=hot] .ocx .tabs button{font-size:.76rem!important}
+ body[data-p] nav{left:7px!important;right:7px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
