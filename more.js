@@ -17,7 +17,7 @@ function feed(el,c){
  const get=id=>c.state.items[id].v;
  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,t=el.querySelector('[data-t]');
   if(d.add||d.show){add=d.add||add;show=d.show||show;const keep=t.value;t.value='';feed(el,c);el.querySelector('[data-t]').value=keep;return}
-  if('new' in d){const text=t.value.trim(),date=el.querySelector('[data-d]')?.value||'';if(!text||add==='count'&&!date)return;t.value='';c.save('items',Date.now()+'-'+c.who,{type:add,text,date,by:c.who})}
+  if('new' in d){const text=t.value.trim(),date=el.querySelector('[data-d]')?.value||'';if(!text)return;if(add==='count'&&!date)return alert('Pick a date first.');t.value='';c.save('items',Date.now()+'-'+c.who,{type:add,text,date,by:c.who})}
   if(d.done)c.save('items',d.done,{...get(d.done),done:!get(d.done).done});
   if(d.del&&confirm('Remove this for both of you?'))c.save('items',d.del,{type:get(d.del).type,gone:true});
   if(d.cal){const x=get(d.cal),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//us//EN\r\nBEGIN:VEVENT\r\nUID:${d.cal}\r\nDTSTAMP:${day().replace(/-/g,'')}T000000Z\r\nDTSTART:${x.date.replace(/-/g,'')}T090000\r\nSUMMARY:A reminder for us\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Reminder\r\nTRIGGER:PT0S\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR`],{type:'text/calendar'}));a.download='reminder.ics';a.click()}};
@@ -55,7 +55,7 @@ function pulse(el,c,tip){
 function privacy(el){
  if(el.dataset.on)return;el.dataset.on=1;
  el.innerHTML='<h2>Privacy</h2><p class="m"><b>On this phone:</b> your records, saved without encryption. Anyone who can unlock the phone and browser could read them.</p><p class="m"><b>Online:</b> shared items are encrypted on your phone before upload. Locked notes and hidden answers are only hidden on screen.</p><p class="m"><b>Backup:</b> use the backup button here in Settings and keep the file somewhere private. It is not encrypted.</p><button data-wipe>Erase everything on this phone</button>';
- el.querySelector('button').onclick=async()=>{if(prompt('This removes all records on this phone. It does not delete the shared online copy. Type ERASE to continue.')!=='ERASE')return;localStorage.clear();for(const k of await caches.keys())await caches.delete(k);location.reload()};
+ el.querySelector('button').onclick=async()=>{if(prompt('This removes all records on this phone. It does not delete the shared online copy. Type ERASE to continue.')!=='ERASE')return;try{await (await (await navigator.serviceWorker?.getRegistration())?.pushManager.getSubscription())?.unsubscribe()}catch{}localStorage.clear();for(const k of await caches.keys())await caches.delete(k);location.reload()};
 }
 w.More={feed,pulse,privacy};
 })(window);

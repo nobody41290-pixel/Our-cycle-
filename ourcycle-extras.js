@@ -92,7 +92,7 @@ function merge(x,y){
 
 function mount(root,opts={}){
   const names=opts.names||["Partner 1","Partner 2"], shared=opts.me===0||opts.me===1;
-  let S=fresh(),tab="play",level="Sweet",libLevel="all",cat="all",q="",mode=MODES[0],kind="Truth",editing=null,covered=false,open=false;
+  let S=fresh(),tab="play",level=localStorage.getItem("oc-heat")||"Sweet",libLevel="all",cat="all",q="",mode=MODES[0],kind="Truth",editing=null,covered=false,open=false;
   try{S=migrate(JSON.parse(w.localStorage.getItem(KEY)))}catch(_){}
   const persist=()=>{try{w.localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}};
   const save=()=>{persist();opts.onChange?.(JSON.parse(JSON.stringify(S)));render()};
@@ -147,7 +147,7 @@ function mount(root,opts={}){
       else body+=`<p>${esc(names[g.turn])} is playing this one.</p>`;
     }
     return `<div class="table" role="dialog" aria-modal="true" aria-label="${esc(g.mode)}"><div class="top">${btn("close","✕")}<b>${esc(g.mode)}</b>${g.over||g.paused?"<i></i>":btn("pause","❚❚")}</div>`
-      +(g.over?"":`<p class="turn">${esc(names[g.turn])}, you’re up</p><div class="card" data-card="${g.id}"><p>${esc(g.text)}</p></div>`)
+      +(g.over?"":`<p class="turn">${SECRET.includes(g.mode)?"Both answer":esc(names[g.turn])+", you’re up"}</p><div class="card" data-card="${g.id}"><p>${esc(g.text)}</p></div>`)
       +`<div class="act">${body}${main.replace('type="button"','type="button" class="main"')}`
       +(!g.over&&!g.paused&&mine?`<div>${btn("skip","Another card")}${btn("pass","Pass")}${btn("end","End game")}</div>`:"")+`</div></div>`;
   }
@@ -192,7 +192,7 @@ body[data-p] #games.box{background:none!important;border:0!important;box-shadow:
     else if(a==="open"){mode=v;open=true;return g&&!g.over&&g.mode===v&&g.level===level?render():deal(g&&!g.over?g.turn:0)}
     else if(a==="resume"){mode=g.mode;level=g.level||level;open=true}
     else if(a==="close")open=false;
-    else if(a==="heat")level=v;
+    else if(a==="heat"){level=v;localStorage.setItem("oc-heat",v)}
     else if(a==="skip"){log("skipped",g.text,g.mode);return deal(g.turn)}
     else if(a==="done"||a==="pass"){log(a==="pass"?"passed":g.choices&&g.answers[0]===g.answers[1]?"matched":"completed",g.text,g.mode);return deal(1-g.turn)}
     else if(a==="pause"){g.paused=!g.paused;g.pAt=Date.now();return save()}
@@ -210,7 +210,7 @@ body[data-p] #games.box{background:none!important;border:0!important;box-shadow:
   if(S.game&&SECRET.includes(S.game.mode)){mode=S.game.mode;covered=!shared&&Object.keys(S.game.answers).length===1}
   render();
   return{getState:()=>JSON.parse(JSON.stringify(S)),
-    setState(r){if(!r||![1,2].includes(r.version))return;S=merge(S,r);persist();
+    setState(r){if(!r||![1,2].includes(r.version))return;const was=S.game?.id;S=merge(S,r);persist();const g=S.game,t=w.document.getElementById('toast');if(t&&g&&!g.over&&g.id!==was&&opts.me!==undefined&&g.turn!==opts.me)t.textContent='Your partner started a game. Open Play and tap Resume.';
       // don't wipe text someone is typing
       if(!root.querySelector("textarea")||!root.contains(w.document.activeElement))render()},
     destroy(){root.onclick=root.onchange=root.oninput=null;root.replaceChildren()}};

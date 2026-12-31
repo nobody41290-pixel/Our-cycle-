@@ -138,17 +138,18 @@ const stem=P('want to|daydreamed about wanting to|got distracted imagining I cou
 when=P('after a long day|first thing in the morning|in the shower|during dumsor|after a date night|when we have the whole house|when we have been apart for weeks|in the middle of a film|right after an argument is settled|on my birthday'),
 want=P('The touch I want most|The thing I am shy to ask for|What turns me on fastest|The way I want to be kissed|What I want you to wear|The words I want to hear|The place I want your hands|The pace I want|How I want you to start|What I want you to do twice'),
 ask=P('What do you most want me to do|Where do you most want my lips|What would you like me to say|How do you want me to start|What should I wear for you|What do you want me to take control of|What would make you lose focus|What have you been hoping I would try|How do you want me to tease you|What should we do slower');
+const WHEN2=P('when we have all night|with the door locked|in a hotel room|halfway through a massage|after a slow dance|when neither of us can sleep|under the covers on a rainy day|right before you have to leave|after a shared shower|when you take control');
 D.forEach((d,n)=>{const i=n+3,L=w.Levels,or=P(d.or),act=P(d.act),how=P(d.how);
 const add=(m,a)=>{L[m][i]=[...new Set(L[m][i].concat(a))]};
 add('Would You Rather',or.flatMap((a,x)=>or.slice(x+1).map(b=>a+' OR '+b[0].toLowerCase()+b.slice(1)+'?')));
-add('Never Have I Ever',C(stem,act,(a,b)=>'…'+a+' '+b.replace(/your partner’s/g,'your').replace(/your partner/g,'you')+'.'));
-add('Finish the Sentence',C(want,when,(a,b)=>a+' '+b+' is…'));
-add('Guess My Answer',C(ask,when,(a,b)=>a+' '+b+'?'));
+add('Never Have I Ever',C(stem,act,(a,b)=>'…'+a+' '+b.replace('how you like','how I like').replace(/your partner’s/g,'your').replace(/your partner/g,'you')+'.'));
+add('Finish the Sentence',C(want,n?WHEN2:when,(a,b)=>a+' '+b+' is…'));
+add('Guess My Answer',C(ask,n?WHEN2:when,(a,b)=>a+' '+b+'?'));
 add('Spin the Wheel',C(act,how,(a,b)=>a[0].toUpperCase()+a.slice(1)+' '+b));
 add('Roleplay Builder',C(P(d.spot),P(d.role),(a,b)=>a[0].toUpperCase()+a.slice(1)+', '+b));
 add('Real Life',C(['We are alone at last.','I come out of the shower in just a towel.','I send you “I miss your hands”.','We are kissing and the lights go off.','You catch me changing.','I say tonight is your choice.','We wake up early, tangled together.','We get home from a date still flirting.','I ask for a massage.','It is raining and we are under the cover.'],P(n?'Take me to bed|Start with your mouth|Let me lead|Make it last all night|Shower together|Try something new|Use your mouth|Slow it right down|Show me what you want|Pick a new spot':'Kiss me hard|Undress me slowly|Tease and make me wait|Pull me into your lap|Start a massage|Whisper what you want|Kiss my neck|Take your time|Tell me what you like|Join me on the bed'),(a,b)=>a+';'+b+';Tease me first;You choose'));
 L["Couple's Dice"][i]=[0,1].map(k=>[...new Set(L["Couple's Dice"][i][k].split(';').concat(k?P(d.place):P('Kiss|Lick|Nibble|Stroke|Massage|Blow on|Trace|Suck gently|Tease|Caress')))].join(';'));
-C(ask,when,(a,b)=>a+' '+b+'?').forEach((text,k)=>V.push({id:'hot-t'+i+'-'+k,level:i,category:'Questions',kind:'Truth',text}));
+C(ask,n?WHEN2:when,(a,b)=>a+' '+b+'?').forEach((text,k)=>V.push({id:'hot-t'+i+'-'+k,level:i,category:'Questions',kind:'Truth',text}));
 C(act,how,(a,b)=>'Your dare: '+a+' '+b+'.').forEach((text,k)=>V.push({id:'hot-d'+i+'-'+k,level:i,category:'Challenges',kind:'Dare',text}));
 });
 V.forEach(c=>B.push({...c,level:LV[c.level]}))};
