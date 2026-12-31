@@ -111,14 +111,49 @@ You catch me singing badly.|Join in|Record it|Applaud
 We planned to save, then see a great sale.|Resist|Buy one shared thing|Sneak a gift`.split('\n').map(l=>l.split('|'));
 const daily=X(S('our first month|our funniest day|our last date|how we argue|how we make up|our mornings|our nights|our future|how we spend money|our friendship|our families|our distance apart|our affection|our plans this year|our quiet moments'),S('What do you love about|What would you change about|What surprised you about|What do you never want to lose about|What scares you about|What have you learnt from|What one word describes, and why,'),(a,b)=>b+' '+a+'?');
 const ymn=S('Kissing for a full song|Feeding each other|Matching underwear|A candlelit bath|Love bites where hidden|Slow undressing|Being tied loosely with a scarf|Taking the lead all night|Following all night|A private dance|Morning intimacy|A hotel weekend|Sweet talk in Twi|Flirting by text all day|Kissing outdoors somewhere private|A sensual card game|Foot massage|Watching the sunrise in bed|Cooking in very little|A surprise night you plan');
-let seen;try{seen=new Set(JSON.parse(localStorage['oc-seen']))}catch{seen=new Set}
+let seen;try{seen=new Set(JSON.parse(localStorage['oc-cards-seen']))}catch{seen=new Set}
 const id=x=>{let h=0;for(const c of JSON.stringify(x.text||x))h=h*31+c.charCodeAt(0)|0;return h};
-const mark=x=>{seen.add(id(x));try{localStorage['oc-seen']=JSON.stringify([...seen])}catch{}};
+let recent=[];
+const mark=x=>{recent=[id(x),...recent].slice(0,5);seen.add(id(x));try{localStorage['oc-cards-seen']=JSON.stringify([...seen])}catch{}};
 // nothing repeats until everything in that list has been shown
-const pick=a=>{let f=a.filter(x=>!seen.has(id(x)));if(!f.length){a.forEach(x=>seen.delete(id(x)));f=a}const x=f[Math.random()*f.length|0];mark(x);return x};
+const pick=a=>{let f=a.filter(x=>!seen.has(id(x)));if(!f.length){a.forEach(x=>seen.delete(id(x)));f=a.filter(x=>!recent.slice(0,Math.min(5,a.length-1)).includes(id(x)));if(!f.length)f=a}const x=f[Math.random()*f.length|0];mark(x);return x};
 const deck=a=>{if(a.filter(x=>!seen.has(id(x))).length<8)a.forEach(x=>seen.delete(id(x)));return a.map(x=>[seen.has(id(x))+Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1])};
+// Daring and Adventurous have their own sets, built from parts (about 100 per game).
+const hot=(B,V)=>{const P=x=>x.split('|'),C=(a,b,f)=>a.flatMap(x=>b.map(y=>f(x,y)));
+const D=[{
+or:'A slow striptease from me|A slow striptease from you|A long make-out against the wall|Kisses down your neck|A massage with very little on|Being blindfolded and teased|Doing the teasing|A shared shower|Whispers about what comes next|You in charge tonight|Me in charge tonight|A lap dance|Being undressed slowly|A steamy voice note all day|No hands for five minutes',
+act:'kiss your partner’s neck|undress one item from your partner|give a massage under the shirt|bite your partner’s lip gently|whisper your plan for tonight|sit on your partner’s lap and kiss|run your lips along a collarbone|kiss from shoulder to fingertips|dance close and slow|trace the waistline with a finger',
+how:'for one full minute|without using your hands|with the lights low|while keeping eye contact|as slowly as you can|while your partner stays still|with your eyes closed|then stop just before they want you to|until your partner asks for more|and let your partner rate it',
+place:'neck|inner wrist|collarbone|waist|lower back|ears|lips|hips|stomach|shoulders',
+spot:'a hotel lift|a dark cinema row|a balcony at night|a locked office|a parked car|a beach after sunset|a friend’s wedding|a night bus|a private pool|a kitchen at midnight',
+role:'two strangers flirting|a massage therapist and a shy client|a photographer and a bold model|exes with unfinished business|a boss and a rival, both adults|a tailor taking slow measurements|a spy and the one who caught them|a dance teacher and an adult student|a chef and a hungry critic|a celebrity and a bodyguard'},
+{
+or:'Being tied loosely with a scarf|Tying your partner loosely with a scarf|A whole night led by me|A whole night led by you|Sex in front of a mirror|A slow session that lasts all evening|A quick, urgent one|Trying a new position|Oral, giving first|Oral, receiving first|Ice and warm breath|Body oil everywhere|Acting out your fantasy|Acting out mine|Morning sex before anyone calls',
+act:'undress your partner completely|kiss down your partner’s body|give an oiled full-body massage|tease with your mouth|pin your partner’s hands gently and kiss|show exactly how you like to be touched|guide your partner’s hand where you want it|start foreplay in a new room|use ice then warm lips on bare skin|choose a position and lead the way',
+how:'for three minutes|with a blindfold on your partner|while describing what you are doing|as slowly as you can bear|until your partner begs for more|without letting them touch back|in front of a mirror|and stop twice before carrying on|with music on and no talking|then swap roles',
+place:'inner thighs|chest|lower stomach|hips|back of the knees|bum|neck|lips|anywhere they choose|the most sensitive spot',
+spot:'a honeymoon suite|a private jacuzzi|a cabin with one bed|a locked dressing room|a yacht deck at night|a candlelit bathroom|a penthouse during dumsor|a train sleeper cabin|a private photo studio|a secluded beach hut',
+role:'two strangers with one night only|a masseur and a client who wants more|a strict boss and a bold assistant, both adults|a royal and their personal guard|an interrogator and a willing captive|a photographer directing a daring shoot|rivals who finally give in|a dancer and a very generous guest|a doctor and a patient who is perfectly fine|newlyweds who cannot wait'}];
+const stem=P('want to|daydreamed about wanting to|got distracted imagining I could|been too shy to ask to|planned to|woken up wanting to|wanted you to dare me to|been tempted in public to go home and|hoped you would ask me to|replayed the idea that I might'),
+when=P('after a long day|first thing in the morning|in the shower|during dumsor|after a date night|when we have the whole house|when we have been apart for weeks|in the middle of a film|right after an argument is settled|on my birthday'),
+want=P('The touch I want most|The thing I am shy to ask for|What turns me on fastest|The way I want to be kissed|What I want you to wear|The words I want to hear|The place I want your hands|The pace I want|How I want you to start|What I want you to do twice'),
+ask=P('What do you most want me to do|Where do you most want my lips|What would you like me to say|How do you want me to start|What should I wear for you|What do you want me to take control of|What would make you lose focus|What have you been hoping I would try|How do you want me to tease you|What should we do slower');
+D.forEach((d,n)=>{const i=n+3,L=w.Levels,or=P(d.or),act=P(d.act),how=P(d.how);
+const add=(m,a)=>{L[m][i]=[...new Set(L[m][i].concat(a))]};
+add('Would You Rather',or.flatMap((a,x)=>or.slice(x+1).map(b=>a+' OR '+b[0].toLowerCase()+b.slice(1)+'?')));
+add('Never Have I Ever',C(stem,act,(a,b)=>'…'+a+' '+b.replace(/your partner’s/g,'your').replace(/your partner/g,'you')+'.'));
+add('Finish the Sentence',C(want,when,(a,b)=>a+' '+b+' is…'));
+add('Guess My Answer',C(ask,when,(a,b)=>a+' '+b+'?'));
+add('Spin the Wheel',C(act,how,(a,b)=>a[0].toUpperCase()+a.slice(1)+' '+b));
+add('Roleplay Builder',C(P(d.spot),P(d.role),(a,b)=>a[0].toUpperCase()+a.slice(1)+', '+b));
+add('Real Life',C(['We are alone at last.','I come out of the shower in just a towel.','I send you “I miss your hands”.','We are kissing and the lights go off.','You catch me changing.','I say tonight is your choice.','We wake up early, tangled together.','We get home from a date still flirting.','I ask for a massage.','It is raining and we are under the cover.'],P(n?'Take me to bed|Start with your mouth|Let me lead|Make it last all night|Shower together|Try something new|Use your mouth|Slow it right down|Show me what you want|Pick a new spot':'Kiss me hard|Undress me slowly|Tease and make me wait|Pull me into your lap|Start a massage|Whisper what you want|Kiss my neck|Take your time|Tell me what you like|Join me on the bed'),(a,b)=>a+';'+b+';Tease me first;You choose'));
+L["Couple's Dice"][i]=[0,1].map(k=>[...new Set(L["Couple's Dice"][i][k].split(';').concat(k?P(d.place):P('Kiss|Lick|Nibble|Stroke|Massage|Blow on|Trace|Suck gently|Tease|Caress')))].join(';'));
+C(ask,when,(a,b)=>a+' '+b+'?').forEach((text,k)=>V.push({id:'hot-t'+i+'-'+k,level:i,category:'Questions',kind:'Truth',text}));
+C(act,how,(a,b)=>'Your dare: '+a+' '+b+'.').forEach((text,k)=>V.push({id:'hot-d'+i+'-'+k,level:i,category:'Challenges',kind:'Dare',text}));
+});
+V.forEach(c=>B.push({...c,level:LV[c.level]}))};
 w.Packs={words,acts,daily,ymn,pick,deck,mark,
-extend({B,POOL,DICE,ROLE,REAL}){let n=0;T.forEach((l,i)=>l.forEach((s,k)=>S(s).forEach(text=>B.push({id:'builtin-p'+n++,level:LV[i],category:k?'Challenges':'Questions',kind:k?'Dare':'Truth',text}))));
+extend({B,POOL,DICE,ROLE,REAL}){hot(B,[]);let n=0;T.forEach((l,i)=>l.forEach((s,k)=>S(s).forEach(text=>B.push({id:'builtin-p'+n++,level:LV[i],category:k?'Challenges':'Questions',kind:k?'Dare':'Truth',text}))));
  for(const [k,v] of Object.entries({"Would You Rather":wyr,"Never Have I Ever":never,"Finish the Sentence":finish,"Guess My Answer":guess,"Spin the Wheel":wheel}))POOL[k].push(...v);
  REAL.push(...real,...(w.Cards?.real||'').split('\n').filter(Boolean).map(l=>l.split('|')));
  (w.Cards?.truth||'').split('\n').filter(Boolean).forEach(text=>B.push({id:'card-t'+n++,level:LV[n%3+1],category:'Questions',kind:'Truth',text}));

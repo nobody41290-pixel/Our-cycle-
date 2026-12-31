@@ -100,13 +100,16 @@ function mount(root,opts={}){
   const fits=c=>libLevel==="all"||c.level===libLevel;
   const log=(action,text,m)=>{const k=uid();S.history[k]={key:k,action,text,kind:m,at:Date.now()}};
   // every mode draws only from the chosen intensity
-  function pool(m,i){const raw=(w.Levels?.[m]||[])[i]||[],P=w.Packs,tame=a=>a.filter(t=>!/teas|hotel|mood|kiss|body/i.test(t));
-    if(m==="Real Life")return raw.map(r=>r.split(";")).concat(i?[]:REAL.filter(r=>!/private|kiss|cuddl/i.test(r.join(" "))),Object.values(S.items||{}).map(x=>x.v).filter(x=>x.type==="situation").map(x=>x.parts));
-    return i?raw:raw.concat(m==="Would You Rather"||m==="Guess My Answer"?tame(POOL[m].slice(5)):m==="Never Have I Ever"||m==="Finish the Sentence"?POOL[m].slice(m[0]==="N"?5:4):m==="Spin the Wheel"?POOL[m].slice(6):[])}
+  function pool(m,i){const L=w.Levels?.[m]||[],raw=(i&&i<3?L[i-1]:[]).concat(L[i]||[]),tame=a=>a.filter(t=>!/teas|hotel|mood|kiss|body/i.test(t)),
+      // the big unrated set is shared across the three gentler levels
+      third=a=>i<3?a.filter((_,n)=>n%3===i):[];
+    if(m==="Real Life")return raw.map(r=>r.split(";")).concat(third(REAL.filter(r=>!/private|kiss|cuddl/i.test(r.join(" ")))),Object.values(S.items||{}).map(x=>x.v).filter(x=>x.type==="situation").map(x=>x.parts));
+    const more=m==="Would You Rather"||m==="Guess My Answer"?tame(POOL[m].slice(5)):m==="Never Have I Ever"||m==="Finish the Sentence"?POOL[m].slice(m[0]==="N"?5:4):m==="Spin the Wheel"?POOL[m].slice(6):[];
+    return [...new Set(raw.concat(third(more)))]}
   function deal(turn){
     let text,choices;const i=LV.indexOf(level);
-    if(mode===MODES[0]){const p=cards().filter(c=>c.level===level&&c.kind===kind);text=p.length?rnd(p).text:"No "+kind+" cards at this level."}
-    else if(mode==="Couple's Dice"){const [a,b]=w.Levels[mode][i].map(x=>x.split(";"));text=a[Math.random()*a.length|0]+" · "+b[Math.random()*b.length|0]}
+    if(mode===MODES[0]){const p=cards().filter(c=>(c.level===level||i<3&&c.level===LV[i-1])&&c.kind===kind);text=p.length?rnd(p).text:"No "+kind+" cards at this level."}
+    else if(mode==="Couple's Dice"){const half=k=>[...new Set((i&&i<3?[i-1,i]:[i]).flatMap(l=>w.Levels[mode][l][k].split(";")))],b=half(1);text=rnd(half(0).flatMap(x=>b.map(y=>x+" · "+y)))}
     else if(mode==="Real Life"){const r=rnd(pool(mode,i));text=r[0];choices=r.slice(1)}
     else text=rnd(pool(mode,i));
     S.game={id:uid(),n:(S.game?.n||0)+1,mode,text,choices,level,turn,answers:{},paused:false,pAt:0};
