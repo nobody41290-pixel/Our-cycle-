@@ -442,4 +442,5 @@ document.addEventListener('click',e=>{if(passing)return;const b=e.target.closest
  ocAsk(y?'Save “'+b.dataset.v+'”?':'Send “'+b.textContent.trim()+'”?',y?'If your partner is open to it too, you will both see the match.':'Your partner will be notified.',()=>{const n=document.querySelector(sel);if(n){passing=true;n.click();passing=false}},y?'Save':'Send');
 },true)})();
 </script>
+<script type="module" src="ui.js"></script>
 </body></html>

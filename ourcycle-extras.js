@@ -210,7 +210,7 @@ body[data-p] #games.box{background:none!important;border:0!important;box-shadow:
   if(S.game&&SECRET.includes(S.game.mode)){mode=S.game.mode;covered=!shared&&Object.keys(S.game.answers).length===1}
   render();
   return{getState:()=>JSON.parse(JSON.stringify(S)),
-    setState(r){if(!r||![1,2].includes(r.version))return;const was=S.game?.id;S=merge(S,r);persist();const g=S.game,t=w.document.getElementById('toast');if(t&&g&&!g.over&&g.id!==was&&opts.me!==undefined&&g.turn!==opts.me)t.textContent='Your partner started a game. Open Play and tap Resume.';
+    setState(r){if(!r||![1,2].includes(r.version))return;const was=S.game?.id;S=merge(S,r);persist();const g=S.game,t=w.document.getElementById('toast');if(t&&g&&!g.over&&g.id!==was&&opts.me!==undefined&&g.turn!==opts.me){t.textContent='Your partner started a game. Open Play and tap Resume.';t.hidden=false;setTimeout(()=>t.hidden=true,5000)}
       // don't wipe text someone is typing
       if(!root.querySelector("textarea")||!root.contains(w.document.activeElement))render()},
     destroy(){root.onclick=root.onchange=root.oninput=null;root.replaceChildren()}};

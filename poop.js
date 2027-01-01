@@ -1,6 +1,6 @@
 // Poop Count: entries live in the shared "items" set, so they sync like everything else.
 window.Poop=(()=>{
-const NAMES=['Her','Him'],D=864e5,L=localStorage;let view='week',el,C;
+const NAMES=['Her','Him'],D=864e5,L=localStorage;let view='week',el,C,last;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const day0=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d};
 const monday=t=>{const d=day0(t);d.setDate(d.getDate()-(d.getDay()+6)%7);return+d};
@@ -13,8 +13,8 @@ const paused=wk=>[0,1].some(w=>get('pp-'+w)?.paused===wk);
 const winner=(a,b)=>a===b?(a?'Shared crown 👑👑':'No scores'):a>b?'Poop Queen 👑':'Poop King 👑';
 const week=wk=>{const a=logs(),n=new Date(wk);n.setDate(n.getDate()+7);return[count(a,0,wk,+n),count(a,1,wk,+n),+n]};
 function save(k,v,ping){C.save('items',k,v,ping);C.state=C.read()}
-function add(t,rating){const me=C.me,quiet=get('pp-'+(1-me))?.mute,last=+L.getItem('oc-poopping')||0,ping=C.paired&&!quiet&&Date.now()-last>3e5;
- if(ping)L.setItem('oc-poopping',Date.now());save(`poop-${me}-${Date.now()}`,{type:'poop',who:me,t,rating:rating||''},ping)}
+function add(t,rating){const key=`poop-${C.me}-${Date.now()}`;last={key,at:Date.now()};setTimeout(()=>draw(el,C),8100);const me=C.me,quiet=get('pp-'+(1-me))?.mute,sent=+L.getItem('oc-poopping')||0,ping=C.paired&&!quiet&&Date.now()-sent>3e5;
+ if(ping)L.setItem('oc-poopping',Date.now());save(key,{type:'poop',who:me,t,rating:rating||''},ping)}
 function party(){for(let i=0;i<28;i++){const s=document.createElement('span');s.textContent=['🎉','💩','👑','✨'][i%4];s.style.cssText=`position:fixed;top:-30px;left:${Math.random()*95}vw;font-size:22px;z-index:90;pointer-events:none`;document.body.appendChild(s);s.animate([{transform:'none'},{transform:`translateY(105vh) rotate(${Math.random()*720}deg)`}],{duration:1800+Math.random()*1400}).onfinish=()=>s.remove()}}
 const btn=(a,v,t,on)=>`<button type="button" data-p="${a}" data-v="${esc(v)}" class="${on?'on':''}">${t}</button>`;
 const bars=rows=>{const max=Math.max(1,...rows.flatMap(r=>r.slice(1)));return rows.map(([n,a,b])=>`<div style="display:flex;gap:6px;align-items:center;font-size:.8rem"><span style="width:34px">${n}</span><span style="flex:1">${[a,b].map((v,i)=>`<i style="display:block;height:6px;margin:2px 0;border-radius:3px;width:${v/max*100}%;background:${i?'#5b8bd0':'#d96a92'}"></i>`).join('')}</span><span>${a}–${b}</span></div>`).join('')};
@@ -41,8 +41,8 @@ function draw(node,ctx){el=node;C=ctx;C.state=C.read();if(!el)return;
  <div class="row">${['week','month','year'].map(v=>btn('view',v,v[0].toUpperCase()+v.slice(1),view===v)).join('')}</div>
  <p style="font-size:1.6rem;text-align:center;margin:10px 0">Her <b>${s[0]}</b> · <b>${s[1]}</b> Him</p>
  <p class="m" style="text-align:center">${paused(wk)&&view==='week'?'Paused this week':s[0]===s[1]?'Level':NAMES[s[0]>s[1]?0:1]+' is leading'}</p>
- ${me===undefined?'<p class="m">Choose whose phone this is in Settings to play.</p>':`<div class="row">${btn('add','','+1 💩',true)}${btn('undo','','Undo')}</div>
- <div class="row">${['Smooth','Struggle','Emergency 🚨'].map(r=>btn('add',r,'+1 '+r)).join('')}</div>`}
+ ${me===undefined?'<p class="m">Choose whose phone this is in Settings to play.</p>':`<button type="button" class="on big" data-p="add" data-v="">+1 💩</button>
+ <div class="row">${Date.now()-(last?.at||0)<8000?'<span class="m">Added. Rate it?</span>'+['Smooth','Struggle','Emergency 🚨'].map(r=>btn('rate',r,r)).join(''):''}${btn('undo','','Undo')}</div>`}
  ${bars(rows)}<p class="m">Pink: her, blue: him. Her: ${times[0]}. Him: ${times[1]}.</p>
  ${show?`<p><b>${sunday?'Sunday recap':'Last week'}:</b> Her ${ra}, him ${rb}. ${winner(ra,rb)}. Busiest: ${best[0]}.${forfeit&&ra!==rb?' Loser owes: '+esc(forfeit):''}</p>`:''}
  <p class="m">This week’s forfeit: ${esc(get('pf-'+wk)?.text||'none yet')}</p>
@@ -55,6 +55,7 @@ function draw(node,ctx){el=node;C=ctx;C.state=C.read();if(!el)return;
  el.onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;const {p,v}=b.dataset;
   if(p==='view')view=v;
   if(p==='add')add(Date.now(),v);
+  if(p==='rate'&&last){save(last.key,{...get(last.key),rating:v});last=null}
   if(p==='undo'){const x=logs().filter(x=>x.who===me&&x.t>=+day0(Date.now())-6*D).sort((a,b)=>b.k.split('-')[2]-a.k.split('-')[2])[0];if(x){const {k,...o}=x;save(k,{...o,del:true})}}
   if(p==='remove'&&confirm('Remove this one?'))save(v,{...get(v),del:true});
   if(p==='past'){const val=el.querySelector('[data-date]').value,t=+new Date(val+'T12:00');if(!val||t<+day0(Date.now())-6*D||+day0(t)>Date.now())return alert('Pick a day from the last 7.');save(`poop-${me}-${Date.now()}`,{type:'poop',who:me,t,rating:''})}
